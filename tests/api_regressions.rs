@@ -39,7 +39,7 @@ impl Fixture {
             drop(socket);
             port
         };
-        let binary = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/debug/markvi");
+        let binary = PathBuf::from(env!("CARGO_BIN_EXE_markvi"));
         let child = Command::new(binary)
             .arg(&root)
             .arg("--port")

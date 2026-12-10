@@ -327,7 +327,7 @@ async fn sse_guard_removes_cancellation_when_stream_is_dropped() {
 
 #[test]
 fn shutdown_signal_handles_sigterm_and_sigint() {
-    let binary = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/debug/shutdown_probe");
+    let binary = PathBuf::from(env!("CARGO_BIN_EXE_shutdown_probe"));
     for signal in ["-TERM", "-INT"] {
         let mut child = Command::new(&binary)
             .stdout(Stdio::piped())

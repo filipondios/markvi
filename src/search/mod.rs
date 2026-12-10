@@ -465,19 +465,32 @@ fn mask_inline_code(line: &str) -> String {
     String::from_utf16_lossy(&masked)
 }
 
+/// Para cada posición, el primer índice `>= i` cuya unidad cumple `stop`
+/// (o `len` si no hay). Una pasada hacia atrás; las consultas pasan a O(1).
+fn next_matching(units: &[u16], stop: impl Fn(u16) -> bool) -> Vec<usize> {
+    let mut next = vec![units.len(); units.len() + 1];
+    let mut found = units.len();
+    for index in (0..units.len()).rev() {
+        if stop(units[index]) {
+            found = index;
+        }
+        next[index] = found;
+    }
+    next
+}
+
 fn markdown_links(line: &str) -> Vec<((usize, usize), String)> {
     let mut out = Vec::new();
     let units: Vec<u16> = line.encode_utf16().collect();
-    // Para cada posición, índice del siguiente `]` o salto de línea. Se calcula
-    // en una pasada y evita volver a recorrer el sufijo por cada `[`.
-    let mut next_close = vec![units.len(); units.len() + 1];
-    let mut next = units.len();
-    for index in (0..units.len()).rev() {
-        if units[index] == b']' as u16 || units[index] == b'\n' as u16 {
-            next = index;
-        }
-        next_close[index] = next;
-    }
+    let (nl, close, open_paren) = (b'\n' as u16, b']' as u16, b'(' as u16);
+    let (paren, space, gt) = (b')' as u16, b' ' as u16, b'>' as u16);
+    // Tablas de "siguiente delimitador": sin ellas, cada `[` con `](` sin `)`
+    // reescaneaba hasta el final de la línea (cuadrático).
+    let next_close = next_matching(&units, |c| c == close || c == nl);
+    let next_non_space = next_matching(&units, |c| c != space);
+    let next_angle_end = next_matching(&units, |c| c == gt || c == nl);
+    let next_dest_end = next_matching(&units, |c| c == paren || c == space || c == nl);
+    let next_paren = next_matching(&units, |c| c == paren || c == nl);
     let mut at = 0;
     while at < units.len() {
         if units[at] != b'[' as u16 {
@@ -496,44 +509,26 @@ fn markdown_links(line: &str) -> Vec<((usize, usize), String)> {
         if close_bracket == units.len() {
             break;
         }
-        if units[close_bracket] != b']' as u16 {
+        if units[close_bracket] != close {
             break;
         }
-        if close_bracket + 1 >= units.len() || units[close_bracket + 1] != b'(' as u16 {
+        if close_bracket + 1 >= units.len() || units[close_bracket + 1] != open_paren {
             at += 1;
             continue;
         }
-        let mut cursor = close_bracket + 2;
-        while cursor < units.len() && units[cursor] == b' ' as u16 {
-            cursor += 1;
-        }
+        let mut cursor = next_non_space[close_bracket + 2];
         let start = cursor;
         if cursor < units.len() && units[cursor] == b'<' as u16 {
-            cursor += 1;
-            while cursor < units.len()
-                && units[cursor] != b'>' as u16
-                && units[cursor] != b'\n' as u16
-            {
-                cursor += 1;
-            }
-            if cursor < units.len() && units[cursor] == b'>' as u16 {
+            cursor = next_angle_end[cursor + 1];
+            if cursor < units.len() && units[cursor] == gt {
                 cursor += 1;
             }
         } else {
-            while cursor < units.len()
-                && units[cursor] != b')' as u16
-                && units[cursor] != b' ' as u16
-                && units[cursor] != b'\n' as u16
-            {
-                cursor += 1;
-            }
+            cursor = next_dest_end[cursor];
         }
         let destination_end = cursor;
-        while cursor < units.len() && units[cursor] != b')' as u16 && units[cursor] != b'\n' as u16
-        {
-            cursor += 1;
-        }
-        if cursor >= units.len() || units[cursor] != b')' as u16 {
+        cursor = next_paren[cursor];
+        if cursor >= units.len() || units[cursor] != paren {
             at += 1;
             continue;
         }
@@ -761,6 +756,88 @@ mod tests {
         String::from_utf16_lossy(&masked)
     }
 
+    fn markdown_links_reference(line: &str) -> Vec<((usize, usize), String)> {
+        let mut out = Vec::new();
+        let units: Vec<u16> = line.encode_utf16().collect();
+        // Para cada posición, índice del siguiente `]` o salto de línea. Se calcula
+        // en una pasada y evita volver a recorrer el sufijo por cada `[`.
+        let mut next_close = vec![units.len(); units.len() + 1];
+        let mut next = units.len();
+        for index in (0..units.len()).rev() {
+            if units[index] == b']' as u16 || units[index] == b'\n' as u16 {
+                next = index;
+            }
+            next_close[index] = next;
+        }
+        let mut at = 0;
+        while at < units.len() {
+            if units[at] != b'[' as u16 {
+                at += 1;
+                continue;
+            }
+            // Descarta imágenes `![...]` y busca `](...)`.
+            if at > 0 && units[at - 1] == b'!' as u16 {
+                at += 1;
+                continue;
+            }
+            if at + 1 >= units.len() {
+                break;
+            }
+            let close_bracket = next_close[at + 1];
+            if close_bracket == units.len() {
+                break;
+            }
+            if units[close_bracket] != b']' as u16 {
+                break;
+            }
+            if close_bracket + 1 >= units.len() || units[close_bracket + 1] != b'(' as u16 {
+                at += 1;
+                continue;
+            }
+            let mut cursor = close_bracket + 2;
+            while cursor < units.len() && units[cursor] == b' ' as u16 {
+                cursor += 1;
+            }
+            let start = cursor;
+            if cursor < units.len() && units[cursor] == b'<' as u16 {
+                cursor += 1;
+                while cursor < units.len()
+                    && units[cursor] != b'>' as u16
+                    && units[cursor] != b'\n' as u16
+                {
+                    cursor += 1;
+                }
+                if cursor < units.len() && units[cursor] == b'>' as u16 {
+                    cursor += 1;
+                }
+            } else {
+                while cursor < units.len()
+                    && units[cursor] != b')' as u16
+                    && units[cursor] != b' ' as u16
+                    && units[cursor] != b'\n' as u16
+                {
+                    cursor += 1;
+                }
+            }
+            let destination_end = cursor;
+            while cursor < units.len() && units[cursor] != b')' as u16 && units[cursor] != b'\n' as u16
+            {
+                cursor += 1;
+            }
+            if cursor >= units.len() || units[cursor] != b')' as u16 {
+                at += 1;
+                continue;
+            }
+            let target = String::from_utf16_lossy(&units[start..destination_end])
+                .trim_start_matches('<')
+                .trim_end_matches('>')
+                .to_string();
+            out.push(((at, cursor + 1), target));
+            at = cursor + 1;
+        }
+        out
+    }
+
     fn lcg(seed: &mut u64) -> u64 {
         *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         *seed >> 33
@@ -796,7 +873,7 @@ mod tests {
         let _ = mask_inline_code(&line);
         assert!(start.elapsed() < std::time::Duration::from_millis(200), "{:?}", start.elapsed());
     }
-    use super::{decode_percent, mask_inline_code};
+    use super::{decode_percent, mask_inline_code, markdown_links};
 
     #[test]
     fn decode_percent_no_panica_con_multibyte_y_deja_literal_invalido() {
@@ -825,5 +902,51 @@ mod tests {
             "markdown_links tardó {:?} con 100k corchetes",
             start.elapsed()
         );
+    }
+    #[test]
+    fn markdown_links_equivale_a_la_referencia() {
+        let mut seed = 7;
+        let alphabet = [
+            '[', '[', ']', ']', '(', '(', ')', ')', '<', '>', ' ', ' ', '!', 'a', 'b', '.', 'm',
+            'd', '/', '#', 'é', '😀',
+        ];
+        for _ in 0..4000 {
+            let len = (lcg(&mut seed) % 50) as usize;
+            let line: String = (0..len)
+                .map(|_| alphabet[(lcg(&mut seed) % alphabet.len() as u64) as usize])
+                .collect();
+            assert_eq!(
+                markdown_links(&line),
+                markdown_links_reference(&line),
+                "{line:?}"
+            );
+        }
+        for line in [
+            "[a](b.md) y [c](<d e.md>) y ![i](x.md) [x]( y.md )",
+            "[[nota]] [a](b.md \"titulo\")",
+        ] {
+            assert_eq!(markdown_links(line), markdown_links_reference(line));
+        }
+    }
+
+    #[test]
+    #[cfg_attr(debug_assertions, ignore = "umbral de tiempo solo en release")]
+    fn markdown_links_adversarial_es_lineal() {
+        let n = 250_000;
+        let lines = [
+            format!("{}](a{}", "[".repeat(n), "x".repeat(n)),
+            format!("{}](<{}", "[".repeat(n), "<".repeat(n)),
+            format!(".md {}{}", "[a](".repeat(n / 4), "x".repeat(n)),
+            format!(".md {}", "[a]( ".repeat(n / 5)),
+        ];
+        for line in lines {
+            let start = std::time::Instant::now();
+            let _ = markdown_links(&line);
+            assert!(
+                start.elapsed() < std::time::Duration::from_millis(100),
+                "{:?}",
+                start.elapsed()
+            );
+        }
     }
 }
