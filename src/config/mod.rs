@@ -1,8 +1,9 @@
-//! Validación de `config.toml`. Nunca lanza:
-//! lo inválido se ignora y se convierte en aviso observable en `/api/config`.
+//! `config.toml` validation. It never throws:
+//! invalid input is ignored and turned into an observable warning at `/api/config`.
 
 use crate::core::pure::{self, Config, LeaderBinding, Theme, VimContext, VimMapping};
 use serde::Serialize;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Serialize)]
@@ -13,17 +14,17 @@ pub struct LoadedConfig {
     pub exists: bool,
 }
 
-/// Límite de lectura del archivo de configuración.
+/// Read limit for the configuration file.
 pub const MAX_CONFIG_BYTES: u64 = 1024 * 1024;
 
-/// Ruta de la configuración. Vacía si no se puede localizar ningún directorio
-/// personal: en ese caso no se carga configuración (ver `load_config`).
+/// Configuration path. Empty if no home directory can be located:
+/// in that case no configuration is loaded (see `load_config`).
 pub fn resolve_config_path(flag: Option<&Path>, env: &[(String, String)]) -> PathBuf {
     #[allow(deprecated)]
     resolve_config_path_with_home(flag, env, std::env::home_dir())
 }
 
-/// Como `resolve_config_path`, con el directorio personal del sistema inyectado.
+/// Like `resolve_config_path`, with the system home directory injected.
 pub fn resolve_config_path_with_home(
     flag: Option<&Path>,
     env: &[(String, String)],
@@ -63,7 +64,7 @@ fn absolute_or_join(path: &Path) -> PathBuf {
     }
 }
 
-/// `\s` de JavaScript incluye U+FEFF, que `char::is_whitespace` no contempla.
+/// JavaScript's `\s` includes U+FEFF, which `char::is_whitespace` does not cover.
 fn is_js_space(c: char) -> bool {
     c.is_whitespace() || c == '\u{feff}'
 }
@@ -143,7 +144,7 @@ fn table(value: &toml::Value) -> Option<&toml::Table> {
     value.as_table()
 }
 
-/// `Display` de `toml::Value` ya da el literal TOML (`"neon"`, `5`).
+/// `Display` of `toml::Value` already gives the TOML literal (`"neon"`, `5`).
 fn show(value: &toml::Value) -> String {
     value.to_string()
 }
@@ -163,20 +164,24 @@ fn warn_unknown(warnings: &mut Vec<String>, prefix: &str, table: &toml::Table, k
     }
 }
 
-fn same_keys(a: &[String], b: &[String]) -> bool {
-    a == b
-}
-
-fn is_prefix(shorter: &[String], longer: &[String]) -> bool {
-    shorter.len() < longer.len() && shorter.iter().zip(longer).all(|(a, b)| a == b)
-}
-
 fn apply_leader(config: &mut Config, value: Option<&toml::Value>, warnings: &mut Vec<String>) {
     let Some(table) = value.and_then(table) else {
         return;
     };
-    let bindings = &mut config.leader_bindings;
-    let mut user_defined: Vec<LeaderBinding> = Vec::new();
+    // Tombstones keep the original insertion order (and therefore warning order)
+    // while making replacement and removal O(1).
+    let mut entries: Vec<(LeaderBinding, bool)> = config
+        .leader_bindings
+        .iter()
+        .map(|binding| (binding.clone(), true))
+        .collect();
+    let mut index: HashMap<Vec<String>, usize> = entries
+        .iter()
+        .enumerate()
+        .map(|(i, (binding, _))| (binding.keys.clone(), i))
+        .collect();
+    let mut user_defined: HashSet<(Vec<String>, String)> = HashSet::new();
+
     for (sequence, raw) in table {
         let Some(keys) = parse_sequence(sequence) else {
             warnings.push(format!("keymap.leader: invalid key sequence {sequence:?}."));
@@ -184,8 +189,9 @@ fn apply_leader(config: &mut Config, value: Option<&toml::Value>, warnings: &mut
         };
         let action = raw.as_str();
         if action == Some("none") || action == Some("") {
-            if let Some(index) = bindings.iter().position(|b| same_keys(&b.keys, &keys)) {
-                bindings.remove(index);
+            if let Some(&i) = index.get(&keys) {
+                entries[i].1 = false;
+                index.remove(&keys);
             }
             continue;
         }
@@ -215,29 +221,40 @@ fn apply_leader(config: &mut Config, value: Option<&toml::Value>, warnings: &mut
             keys,
             action: action.unwrap().to_string(),
         };
-        if let Some(index) = bindings
-            .iter()
-            .position(|b| same_keys(&b.keys, &binding.keys))
-        {
-            bindings[index] = binding.clone();
+        if let Some(&i) = index.get(&binding.keys) {
+            entries[i].0 = binding.clone();
         } else {
-            bindings.push(binding.clone());
+            index.insert(binding.keys.clone(), entries.len());
+            entries.push((binding.clone(), true));
         }
-        user_defined.push(binding);
+        user_defined.insert((binding.keys, binding.action));
     }
-    for binding in bindings.clone() {
-        let blocker_keys = bindings
-            .iter()
-            .find(|other| is_prefix(&other.keys, &binding.keys))
-            .map(|blocker| blocker.keys.join(" "));
-        if let Some(blocker_keys) = blocker_keys {
-            if let Some(index) = bindings
-                .iter()
-                .position(|b| same_keys(&b.keys, &binding.keys))
-            {
-                bindings.remove(index);
+
+    // Snapshot taken before any blocking removal, just like the old loop.
+    let snapshot: Vec<(usize, LeaderBinding)> = entries
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, alive))| *alive)
+        .map(|(i, (binding, _))| (i, binding.clone()))
+        .collect();
+    for (i, binding) in snapshot {
+        if !entries[i].1 {
+            continue;
+        }
+        // A blocker can only be one of this binding's own prefixes (at most three).
+        let mut blocker = None;
+        for len in 1..binding.keys.len() {
+            if let Some(&j) = index.get(&binding.keys[..len]) {
+                if blocker.is_none_or(|best: usize| j < best) {
+                    blocker = Some(j);
+                }
             }
-            if user_defined.contains(&binding) {
+        }
+        if let Some(j) = blocker {
+            let blocker_keys = entries[j].0.keys.join(" ");
+            entries[i].1 = false;
+            index.remove(&binding.keys);
+            if user_defined.contains(&(binding.keys.clone(), binding.action)) {
                 warnings.push(format!(
                     "keymap.leader: \"{}\" is ignored because \"{blocker_keys}\" is already bound. Unbind it with \"{blocker_keys}\" = \"none\".",
                     binding.keys.join(" ")
@@ -245,6 +262,12 @@ fn apply_leader(config: &mut Config, value: Option<&toml::Value>, warnings: &mut
             }
         }
     }
+
+    config.leader_bindings = entries
+        .into_iter()
+        .filter(|(_, alive)| *alive)
+        .map(|(binding, _)| binding)
+        .collect();
 }
 
 fn apply_view_remap(config: &mut Config, value: Option<&toml::Value>, warnings: &mut Vec<String>) {
@@ -439,7 +462,7 @@ pub fn validate_config(raw: &toml::Table) -> (Config, Vec<String>) {
     (config, warnings)
 }
 
-/// Línea y columna (desde 1, en caracteres) de un desplazamiento en bytes.
+/// Line and column (1-based, in characters) of a byte offset.
 fn line_column(text: &str, offset: usize) -> (usize, usize) {
     let mut end = offset.min(text.len());
     while !text.is_char_boundary(end) {
@@ -480,7 +503,7 @@ pub fn parse_config(text: Option<&str>) -> (Config, Vec<String>) {
     }
 }
 
-/// Lee como mucho `MAX_CONFIG_BYTES + 1` bytes: basta para saber si se pasa del tope.
+/// Reads at most `MAX_CONFIG_BYTES + 1` bytes: enough to tell whether the cap is exceeded.
 async fn read_limited(path: &Path) -> std::io::Result<Vec<u8>> {
     use tokio::io::AsyncReadExt;
     let file = tokio::fs::File::open(path).await?;
@@ -504,7 +527,7 @@ pub async fn load_config(path: &Path) -> LoadedConfig {
             exists: false,
         };
     }
-    // Distinguir "no existe" de "existe pero no se puede leer" es observable.
+    // Telling "does not exist" from "exists but cannot be read" is observable.
     let exists = tokio::fs::try_exists(path).await.unwrap_or(true);
     if !exists {
         return LoadedConfig {
