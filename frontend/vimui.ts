@@ -1,12 +1,12 @@
-// Texto de la barra de estado para el editor Vim. Se separa de CodeMirror para
-// poder probarlo sin DOM.
+// Status bar text for the Vim editor. It is separated from CodeMirror so
+// it can be tested without the DOM.
 
 export interface VimStatus {
-  /** Modo que reporta la librería: normal, insert, visual, visual line… */
+  /** Mode reported by the library: normal, insert, visual, visual line… */
   mode: string;
-  /** Comando a medias, p. ej. `d`, `2` o `"a`. */
+  /** Half-typed command, e.g. `d`, `2` or `"a`. */
   pending: string;
-  /** Registro de la macro que se está grabando, si hay alguna. */
+  /** Register of the macro being recorded, if any. */
   recording?: string;
 }
 

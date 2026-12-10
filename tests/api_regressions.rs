@@ -1,4 +1,4 @@
-//! Regresiones de API HTTP sobre copias temporales del directorio de notas.
+//! HTTP API regressions on temporary copies of the notes directory.
 use std::{
     fs,
     io::{Read, Write},
@@ -10,7 +10,7 @@ use std::{
 };
 
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
-/// Evita que dos fixtures elijan el mismo puerto libre al crearlos en paralelo.
+/// Prevents two fixtures from choosing the same free port when created in parallel.
 static PORT_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 struct Fixture {
@@ -29,9 +29,9 @@ impl Fixture {
         ));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).unwrap();
-        fs::write(root.join("index.md"), "# indice\n").unwrap();
+        fs::write(root.join("index.md"), "# index\n").unwrap();
         fs::write(root.join("config.toml"), "theme = 'dark'\n").unwrap();
-        fs::write(root.join("note with space.md"), "# espacio\n").unwrap();
+        fs::write(root.join("note with space.md"), "# space\n").unwrap();
 
         let port = {
             let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -39,7 +39,7 @@ impl Fixture {
             drop(socket);
             port
         };
-        let binary = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/debug/markvi");
+        let binary = PathBuf::from(env!("CARGO_BIN_EXE_markvi"));
         let child = Command::new(binary)
             .arg(&root)
             .arg("--port")
@@ -80,7 +80,7 @@ impl Fixture {
         answer
     }
 
-    /// Devuelve (cabeceras, cuerpo) sin pasar el cuerpo por UTF-8.
+    /// Returns (headers, body) without passing the body through UTF-8.
     fn request_bytes(&self, path: &str) -> (String, Vec<u8>) {
         self.request_response(format!(
             "GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n\r\n",
@@ -99,7 +99,7 @@ impl Fixture {
         let split = answer
             .windows(4)
             .position(|window| window == b"\r\n\r\n")
-            .expect("respuesta HTTP sin fin de cabeceras");
+            .expect("HTTP response without end of headers");
         (
             String::from_utf8_lossy(&answer[..split]).into_owned(),
             answer[split + 4..].to_vec(),
@@ -116,7 +116,7 @@ impl Drop for Fixture {
 }
 
 #[test]
-fn guard_y_fallback_no_cambian_con_el_middleware() {
+fn guard_and_fallback_do_not_change_with_middleware() {
     let fixture = Fixture::new();
     let bad_host = fixture
         .request("GET /api/tree HTTP/1.1\r\nHost: evil.example\r\nConnection: close\r\n\r\n");
@@ -131,7 +131,7 @@ fn guard_y_fallback_no_cambian_con_el_middleware() {
     assert!(bad_origin.contains("Origin not allowed."), "{bad_origin:?}");
 
     let fallback = fixture.request(
-        "POST /no-existe HTTP/1.1\r\nHost: 127.0.0.1:PORT\r\nConnection: close\r\n\r\n"
+        "POST /no-exists HTTP/1.1\r\nHost: 127.0.0.1:PORT\r\nConnection: close\r\n\r\n"
             .replace("PORT", &fixture.port.to_string()),
     );
     assert!(fallback.contains("404 Not Found"), "{fallback:?}");
@@ -139,10 +139,10 @@ fn guard_y_fallback_no_cambian_con_el_middleware() {
 }
 
 #[test]
-fn move_por_http_mueve_y_rechaza_destino_existente() {
+fn move_via_http_moves_and_rejects_existing_destination() {
     let fixture = Fixture::new();
-    fs::write(fixture.root.join("origen.md"), "contenido").unwrap();
-    let body = r#"{"from":"origen.md","to":"destino.md"}"#;
+    fs::write(fixture.root.join("source.md"), "content").unwrap();
+    let body = r#"{"from":"source.md","to":"destination.md"}"#;
     let answer = fixture.request(format!(
         "POST /api/move HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         fixture.port,
@@ -150,12 +150,12 @@ fn move_por_http_mueve_y_rechaza_destino_existente() {
     ));
     assert!(answer.contains("204 No Content"), "{answer:?}");
     assert_eq!(
-        fs::read_to_string(fixture.root.join("destino.md")).unwrap(),
-        "contenido"
+        fs::read_to_string(fixture.root.join("destination.md")).unwrap(),
+        "content"
     );
-    assert!(!fixture.root.join("origen.md").exists());
+    assert!(!fixture.root.join("source.md").exists());
 
-    let body = r#"{"from":"index.md","to":"destino.md"}"#;
+    let body = r#"{"from":"index.md","to":"destination.md"}"#;
     let answer = fixture.request(format!(
         "POST /api/move HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         fixture.port,
@@ -163,19 +163,19 @@ fn move_por_http_mueve_y_rechaza_destino_existente() {
     ));
     assert!(answer.contains("409 Conflict"), "{answer:?}");
     assert_eq!(
-        fs::read_to_string(fixture.root.join("destino.md")).unwrap(),
-        "contenido"
+        fs::read_to_string(fixture.root.join("destination.md")).unwrap(),
+        "content"
     );
     assert!(fixture.root.join("index.md").exists());
 }
 
 #[test]
-fn archivo_no_utf8_es_lossy_en_get_put_ifmatch_y_busqueda() {
+fn non_utf8_file_is_lossy_in_get_put_ifmatch_and_search() {
     let fixture = Fixture::new();
-    fs::write(fixture.root.join("nota.md"), b"palabra \xE9\n").unwrap();
+    fs::write(fixture.root.join("note.md"), b"word \xE9\n").unwrap();
 
     let get = fixture.request(
-        "GET /api/file?path=nota.md HTTP/1.1\r\nHost: 127.0.0.1:PORT\r\nConnection: close\r\n\r\n"
+        "GET /api/file?path=note.md HTTP/1.1\r\nHost: 127.0.0.1:PORT\r\nConnection: close\r\n\r\n"
             .replace("PORT", &fixture.port.to_string()),
     );
     assert!(get.contains("200 OK"), "{get:?}");
@@ -186,38 +186,38 @@ fn archivo_no_utf8_es_lossy_en_get_put_ifmatch_y_busqueda() {
                 .starts_with("etag:")
                 .then(|| line.split_once(':').unwrap().1.trim().to_string())
         })
-        .expect("GET sin ETag");
+        .expect("GET without ETag");
 
     let search = fixture.request(
-        "GET /api/search?q=palabra HTTP/1.1\r\nHost: 127.0.0.1:PORT\r\nConnection: close\r\n\r\n"
+        "GET /api/search?q=word HTTP/1.1\r\nHost: 127.0.0.1:PORT\r\nConnection: close\r\n\r\n"
             .replace("PORT", &fixture.port.to_string()),
     );
     assert!(
-        search.contains("nota.md"),
-        "la búsqueda omitió el archivo: {search:?}"
+        search.contains("note.md"),
+        "the search omitted the file: {search:?}"
     );
 
     let put = fixture.request(
         format!(
-            "PUT /api/file?path=nota.md&force=1 HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nIf-Match: {etag}\r\nContent-Length: 5\r\nConnection: close\r\n\r\nnuevo",
+            "PUT /api/file?path=note.md&force=1 HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nIf-Match: {etag}\r\nContent-Length: 5\r\nConnection: close\r\n\r\nfresh",
             fixture.port
         ),
     );
     assert!(
         put.contains("204 No Content"),
-        "PUT If-Match falló: {put:?}"
+        "PUT If-Match failed: {put:?}"
     );
 }
 
 #[test]
-fn files_sirve_binarios_byte_a_byte_y_markdown_sigue_intacto() {
+fn files_serve_binaries_byte_for_byte_and_markdown_stays_intact() {
     let fixture = Fixture::new();
     let png = [0x89, 0xFF, 0x00, 0x02, 0xC3, 0x28];
     fs::write(fixture.root.join("blob.png"), png).unwrap();
 
     let (headers, body) = fixture.request_bytes("/files/blob.png");
     assert!(headers.contains("200 OK"), "{headers:?}");
-    assert_eq!(body, png, "el PNG salió corrupto");
+    assert_eq!(body, png, "PNG came out corrupted");
     assert!(
         headers.to_lowercase().contains("content-type: image/png"),
         "{headers:?}"
@@ -236,11 +236,11 @@ fn files_sirve_binarios_byte_a_byte_y_markdown_sigue_intacto() {
     );
 
     let (_, md) = fixture.request_bytes("/files/index.md");
-    assert_eq!(md, b"# indice\n");
+    assert_eq!(md, b"# index\n");
 }
 
 #[test]
-fn cuerpo_mayor_que_16mib_da_413() {
+fn body_larger_than_16mib_returns_413() {
     let fixture = Fixture::new();
     let body = "x".repeat(16 * 1024 * 1024 + 1);
     let answer = fixture.request(format!(
@@ -251,12 +251,12 @@ fn cuerpo_mayor_que_16mib_da_413() {
     assert!(answer.contains("413"), "{answer:?}");
     assert_eq!(
         fs::read_to_string(fixture.root.join("index.md")).unwrap(),
-        "# indice\n"
+        "# index\n"
     );
 }
 
 #[test]
-fn multimedia_sirve_range_y_head_con_cabeceras_de_seguridad() {
+fn multimedia_serves_range_and_head_with_security_headers() {
     let fixture = Fixture::new();
     let bytes: Vec<u8> = (0..100).collect();
     fs::write(fixture.root.join("video.mp4"), &bytes).unwrap();
@@ -299,7 +299,7 @@ fn multimedia_sirve_range_y_head_con_cabeceras_de_seguridad() {
 }
 
 #[test]
-fn backlinks_responde_200_con_enlace_porcentaje_multibyte() {
+fn backlinks_responds_200_with_multibyte_percent_encoded_link() {
     let fixture = Fixture::new();
     fs::write(fixture.root.join("source.md"), "[x](%aé.md)\n").unwrap();
     let answer = fixture.request(
@@ -308,7 +308,7 @@ fn backlinks_responde_200_con_enlace_porcentaje_multibyte() {
     );
     assert!(
         answer.contains("200 OK"),
-        "respuesta inesperada: {answer:?}"
+        "unexpected response: {answer:?}"
     );
 }
 
@@ -366,17 +366,17 @@ fn conflicting_if_match_writes_have_one_winner() {
             name.eq_ignore_ascii_case("etag")
                 .then(|| value.trim().to_string())
         })
-        .expect("ETag en GET /api/file");
+        .expect("ETag in GET /api/file");
 
-    // Se envían todas las peticiones antes de leerlas para que el servidor las
-    // procese en paralelo sobre el mismo archivo y con el mismo ETag.
+    // All requests are sent before being read so the server processes them
+    // in parallel on the same file and with the same ETag.
     let mut streams = Vec::new();
     for i in 0..20 {
         let mut stream = TcpStream::connect(("127.0.0.1", fixture.port)).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(3)))
             .unwrap();
-        let body = format!("escritor {i}\n");
+        let body = format!("writer {i}\n");
         write!(
             stream,
             "PUT /api/file?path=index.md HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nIf-Match: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
@@ -403,8 +403,8 @@ fn conflicting_if_match_writes_have_one_winner() {
         .iter()
         .filter(|s| s.contains("409 Conflict"))
         .count();
-    assert_eq!(ok, 1, "debe ganar una sola escritura: {statuses:?}");
-    assert_eq!(conflicts, 19, "el resto debe recibir 409: {statuses:?}");
+    assert_eq!(ok, 1, "only one write must win: {statuses:?}");
+    assert_eq!(conflicts, 19, "the rest must receive 409: {statuses:?}");
 }
 
 #[test]
@@ -424,7 +424,7 @@ fn sigterm_closes_server_with_sse_client_open() {
     assert!(status.success());
     let exited = fixture.wait_exit(Duration::from_secs(5));
     let _ = stream.shutdown(std::net::Shutdown::Both);
-    assert!(exited, "el servidor no cerró con un cliente SSE abierto");
+    assert!(exited, "server did not close with an SSE client open");
 }
 
 fn get_request(fixture: &Fixture, path: &str) -> String {
@@ -435,11 +435,11 @@ fn get_request(fixture: &Fixture, path: &str) -> String {
 }
 
 #[test]
-fn mas_codificado_se_conserva_en_query() {
+fn plus_encoding_is_preserved_in_query() {
     let fixture = Fixture::new();
     fs::write(fixture.root.join("c++ notes.md"), "# cpp\n").unwrap();
     fs::write(fixture.root.join("a b.md"), "# ab\n").unwrap();
-    fs::write(fixture.root.join("otra.md"), "solo c++ aqui\n").unwrap();
+    fs::write(fixture.root.join("other.md"), "only c++ here\n").unwrap();
 
     let get = get_request(&fixture, "/api/file?path=c%2B%2B%20notes.md");
     assert!(get.contains("200 OK"), "{get:?}");
@@ -448,24 +448,24 @@ fn mas_codificado_se_conserva_en_query() {
     assert!(plus.contains("200 OK"), "{plus:?}");
 
     let search = get_request(&fixture, "/api/search?q=c%2B%2B");
-    assert!(search.contains("otra.md"), "{search:?}");
+    assert!(search.contains("other.md"), "{search:?}");
 
-    // Un parámetro ajeno mal codificado no afecta al buscado...
+    // An unrelated badly encoded parameter does not affect the searched one...
     let other = get_request(&fixture, "/api/file?x=%zz&path=index.md");
     assert!(other.contains("200 OK"), "{other:?}");
-    // ...pero el propio parámetro inválido da 400.
+    // ...but the invalid parameter itself returns 400.
     let bad = get_request(&fixture, "/api/file?path=%zz");
     assert!(bad.contains("400 Bad Request"), "{bad:?}");
 }
 
 #[test]
-fn guardar_no_utf8_exige_force_y_no_toca_el_disco() {
+fn saving_non_utf8_requires_force_and_does_not_touch_disk() {
     let fixture = Fixture::new();
-    let original = b"palabra \xE9\n";
+    let original = b"word \xE9\n";
     fs::write(fixture.root.join("latin.md"), original).unwrap();
     let put = |query: &str| {
         fixture.request(format!(
-            "PUT /api/file?path=latin.md{query} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Length: 5\r\nConnection: close\r\n\r\nnuevo",
+            "PUT /api/file?path=latin.md{query} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Length: 5\r\nConnection: close\r\n\r\nfresh",
             fixture.port
         ))
     };
@@ -481,9 +481,9 @@ fn guardar_no_utf8_exige_force_y_no_toca_el_disco() {
 
     let forced = put("&force=1");
     assert!(forced.contains("204"), "{forced:?}");
-    assert_eq!(fs::read(fixture.root.join("latin.md")).unwrap(), b"nuevo");
+    assert_eq!(fs::read(fixture.root.join("latin.md")).unwrap(), b"fresh");
 
-    // UTF-8 normal: sin cabecera lossy y guardado sin force.
+    // Normal UTF-8: no lossy header and saved without force.
     let ok = fixture.request(format!(
         "PUT /api/file?path=index.md HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Length: 2\r\nConnection: close\r\n\r\nhi",
         fixture.port
@@ -494,7 +494,7 @@ fn guardar_no_utf8_exige_force_y_no_toca_el_disco() {
 }
 
 #[test]
-fn files_sirve_range_head_y_cabeceras_para_cualquier_tipo() {
+fn files_serve_range_head_and_headers_for_any_type() {
     let fixture = Fixture::new();
     let bytes: Vec<u8> = (0..100).collect();
     fs::write(fixture.root.join("clip.mov"), &bytes).unwrap();
@@ -545,11 +545,11 @@ fn files_sirve_range_head_y_cabeceras_para_cualquier_tipo() {
 }
 
 #[test]
-fn put_create_sobre_archivo_existente_da_409_y_no_lo_pisa() {
+fn put_create_on_existing_file_returns_409_and_does_not_overwrite() {
     let fixture = Fixture::new();
     let put = |path: &str, query: &str| {
         fixture.request(format!(
-            "PUT /api/file?path={path}{query} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Length: 5\r\nConnection: close\r\n\r\nnuevo",
+            "PUT /api/file?path={path}{query} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Length: 5\r\nConnection: close\r\n\r\nfresh",
             fixture.port
         ))
     };
@@ -557,19 +557,19 @@ fn put_create_sobre_archivo_existente_da_409_y_no_lo_pisa() {
     assert!(existing.contains("409"), "{existing:?}");
     assert_eq!(
         fs::read_to_string(fixture.root.join("index.md")).unwrap(),
-        "# indice\n"
+        "# index\n"
     );
 
-    let created = put("fresco.md", "&create=1");
+    let created = put("fresh.md", "&create=1");
     assert!(created.contains("204"), "{created:?}");
     assert_eq!(
-        fs::read_to_string(fixture.root.join("fresco.md")).unwrap(),
-        "nuevo"
+        fs::read_to_string(fixture.root.join("fresh.md")).unwrap(),
+        "fresh"
     );
 }
 
 #[test]
-fn estaticos_responden_304_con_if_none_match() {
+fn static_files_respond_304_with_if_none_match() {
     let fixture = Fixture::new();
     let first = get_request(&fixture, "/");
     assert!(first.contains("200 OK"), "{first:?}");
@@ -580,7 +580,7 @@ fn estaticos_responden_304_con_if_none_match() {
                 .starts_with("etag:")
                 .then(|| line.split_once(':').unwrap().1.trim().to_string())
         })
-        .expect("index sin ETag");
+        .expect("index without ETag");
     let conditional = |etag: &str| {
         fixture.request(format!(
             "GET / HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nIf-None-Match: {etag}\r\nConnection: close\r\n\r\n",
@@ -593,14 +593,14 @@ fn estaticos_responden_304_con_if_none_match() {
         cached.to_lowercase().contains("cache-control:"),
         "{cached:?}"
     );
-    assert!(!cached.contains("<!doctype"), "304 con cuerpo");
-    let other = conditional("\"otro\"");
+    assert!(!cached.contains("<!doctype"), "304 with body");
+    let other = conditional("\"other\"");
     assert!(other.contains("200 OK"), "{other:?}");
     let weak = conditional(&format!("W/{etag}, \"x\""));
     assert!(weak.contains("304"), "{weak:?}");
 }
 
-/// Envía una petición con cuerpo binario y devuelve la respuesta como texto.
+/// Sends a request with a binary body and returns the response as text.
 fn send_with_body(fixture: &Fixture, head: &str, body: &[u8]) -> String {
     let mut stream = TcpStream::connect(("127.0.0.1", fixture.port)).unwrap();
     stream
@@ -620,16 +620,16 @@ fn send_with_body(fixture: &Fixture, head: &str, body: &[u8]) -> String {
 }
 
 #[test]
-fn cuerpo_no_utf8_da_400_y_no_toca_el_disco() {
+fn non_utf8_body_returns_400_and_does_not_touch_disk() {
     let fixture = Fixture::new();
     let original = fs::read(fixture.root.join("index.md")).unwrap();
 
-    let put = send_with_body(&fixture, "PUT /api/file?path=index.md", b"hola \xff\xfe");
+    let put = send_with_body(&fixture, "PUT /api/file?path=index.md", b"hello \xff\xfe");
     assert!(put.contains("400"), "{put:?}");
     assert!(put.contains("not valid UTF-8"), "{put:?}");
     assert_eq!(fs::read(fixture.root.join("index.md")).unwrap(), original);
 
-    let post = send_with_body(&fixture, "POST /api/file?path=nuevo.md", b"\xff");
+    let post = send_with_body(&fixture, "POST /api/file?path=new.md", b"\xff");
     assert!(post.contains("400"), "{post:?}");
-    assert!(!fixture.root.join("nuevo.md").exists());
+    assert!(!fixture.root.join("new.md").exists());
 }

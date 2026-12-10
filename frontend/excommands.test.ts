@@ -1,23 +1,23 @@
 import { expect, test } from "bun:test";
 import { parseExCommand, parseForce } from "./excommands.ts";
 
-test("alias canónicos compartidos por editor y vista", () => {
-  expect(parseExCommand("e notas")).toEqual({
+test("canonical aliases shared by editor and view", () => {
+  expect(parseExCommand("e notes")).toEqual({
     name: "edit",
-    argument: "notas",
+    argument: "notes",
     force: false,
   });
-  expect(parseExCommand("mv! viejo nuevo")).toEqual({
+  expect(parseExCommand("mv! old new")).toEqual({
     name: "mv",
-    argument: "viejo nuevo",
+    argument: "old new",
     force: true,
   });
-  expect(parseExCommand("delete cosa.md!")?.name).toBe("rm");
+  expect(parseExCommand("delete thing.md!")?.name).toBe("rm");
   expect(parseExCommand("x")?.name).toBe("wq");
-  expect(parseExCommand("noexiste")).toBeUndefined();
+  expect(parseExCommand("nonexistent")).toBeUndefined();
 });
 
-test("! pegado al comando o al final del argumento", () => {
+test("! attached to the command or at the end of the argument", () => {
   expect(parseForce("!")).toEqual({ force: true, argument: "" });
   expect(parseForce("! foo")).toEqual({ force: true, argument: "foo" });
   expect(parseForce("foo!")).toEqual({ force: true, argument: "foo" });

@@ -1,31 +1,31 @@
-// Enlaces `[[wiki]]`: sintaxis y resolución de nombres. No importa nada de Node,
-// Bun ni del DOM: lo comparten el render del cliente y los backlinks del servidor.
+// `[[wiki]]` links: syntax and name resolution. Imports nothing from Node,
+// Bun or the DOM: the client render and the server backlinks share it.
 //
-// Sintaxis admitida:
-//   [[Nota]]              archivo por nombre (sin `.md`, sin distinguir mayúsculas)
-//   [[carpeta/Nota]]      sufijo de ruta, para desambiguar nombres repetidos
-//   [[Nota#Título]]       sección del archivo
-//   [[#Título]]           sección del propio documento
-//   [[Nota|texto]]        texto visible distinto
+// Supported syntax:
+//   [[Note]]              file by name (without `.md`, case-insensitive)
+//   [[folder/Note]]       path suffix, to disambiguate repeated names
+//   [[Note#Title]]        section of the file
+//   [[#Title]]            section of the document itself
+//   [[Note|text]]         different visible text
 
 export interface WikiRef {
-  /** Nombre del archivo; vacío en `[[#Título]]` (el propio documento). */
+  /** File name; empty in `[[#Title]]` (the document itself). */
   target: string;
-  /** Título de sección sin `#`; vacío si no hay. */
+  /** Section title without `#`; empty if there is none. */
   heading: string;
-  /** Texto visible alternativo; vacío si no hay. */
+  /** Alternative visible text; empty if there is none. */
   alias: string;
 }
 
 const WIKI_SOURCE = String.raw`\[\[([^\[\]\n|#]*)(?:#([^\[\]\n|]*))?(?:\|([^\[\]\n]*))?\]\]`;
 
-/** Un enlace al inicio del texto (para el tokenizador inline de marked). */
+/** A link at the start of the text (for marked's inline tokenizer). */
 export const wikiStartRegExp = () => new RegExp(`^${WIKI_SOURCE}`);
 
-/** Todos los enlaces de un texto. */
+/** All the links in a text. */
 export const wikiGlobalRegExp = () => new RegExp(WIKI_SOURCE, "g");
 
-/** Convierte una coincidencia de las expresiones anteriores; `null` si no es un enlace. */
+/** Converts a match from the previous expressions; `null` if it is not a link. */
 export function matchWikiLink(match: RegExpMatchArray): WikiRef | null {
   const ref = {
     target: (match[1] ?? "").trim(),
@@ -35,14 +35,14 @@ export function matchWikiLink(match: RegExpMatchArray): WikiRef | null {
   return ref.target || ref.heading ? ref : null;
 }
 
-/** Texto visible del enlace: el alias o, si no, `Nota > Título`. */
+/** Visible text of the link: the alias or, if not, `Note > Title`. */
 export function wikiLabel(ref: WikiRef): string {
   if (ref.alias) return ref.alias;
   if (ref.target && ref.heading) return `${ref.target} > ${ref.heading}`;
   return ref.target || ref.heading;
 }
 
-/** Identificador de un título (el mismo que el render pone en su `id`). */
+/** Identifier of a title (the same one the render puts in its `id`). */
 export function headingSlug(text: string): string {
   return text
     .trim()
@@ -52,8 +52,8 @@ export function headingSlug(text: string): string {
 }
 
 /**
- * Une `base` (carpeta con `/` final o vacía) y una ruta relativa, resolviendo
- * `.` y `..`. `null` si sale del directorio raíz.
+ * Joins `base` (folder with a trailing `/` or empty) and a relative path,
+ * resolving `.` and `..`. `null` if it leaves the root directory.
  */
 export function joinRelative(base: string, relative: string): string | null {
   const stack: string[] = [];
@@ -76,21 +76,21 @@ const lastSegment = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 interface Entry {
   file: string;
-  /** Ruta en minúsculas y sin `.md`. */
+  /** Lowercased path without `.md`. */
   key: string;
   depth: number;
 }
 
 export interface WikiIndex {
-  /** Archivo al que apunta `target` desde `from`, o `null` si no existe. */
+  /** File that `target` points to from `from`, or `null` if it does not exist. */
   resolve(target: string, from: string): string | null;
 }
 
 /**
- * Índice para resolver nombres. Obsidian-style: se busca por nombre de archivo
- * o por sufijo de ruta; si hay varios gana el de la misma carpeta que el origen,
- * luego la ruta exacta desde la raíz, luego el menos profundo y por último el
- * orden alfabético. Una ruta que empieza por `/`, `./` o `../` es exacta.
+ * Index for resolving names. Obsidian-style: it searches by file name or by
+ * path suffix; if there are several, the one in the same folder as the origin
+ * wins, then the exact path from the root, then the least deep and finally
+ * alphabetical order. A path starting with `/`, `./` or `../` is exact.
  */
 export function createWikiIndex(files: readonly string[]): WikiIndex {
   const byName = new Map<string, Entry[]>();

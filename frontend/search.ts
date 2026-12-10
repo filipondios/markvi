@@ -1,6 +1,6 @@
-// Búsqueda de texto en el documento renderizado. Las coincidencias se calculan
-// sobre el texto de los nodos y se convierten en `Range`, de modo que el
-// resaltado no modifica el DOM ni el mapa de bloques.
+// Text search in the rendered document. The matches are computed
+// on the text of the nodes and converted into `Range`, so that the
+// highlighting does not modify the DOM or the block map.
 
 export interface MatchOffset {
   start: number;
@@ -41,9 +41,9 @@ export function matchOffsets(
 }
 
 /**
- * Texto plano del contenido y mapa a sus nodos. Se inserta un salto entre
- * bloques distintos para que una coincidencia no cruce de un párrafo a otro;
- * como el salto no pertenece a ningún nodo, `rangeFor` la descarta.
+ * Plain text of the content and map to its nodes. A break is inserted between
+ * different blocks so a match does not cross from one paragraph to another;
+ * since the break belongs to no node, `rangeFor` discards it.
  */
 export function buildTextMap(root: Node): TextMap {
   const spans: TextNodeSpan[] = [];
@@ -95,8 +95,8 @@ export function rangeFor(
   start: number,
   end: number,
 ): Range | undefined {
-  // Los tramos están ordenados y no se solapan: búsqueda binaria (antes `find` lineal
-  // por coincidencia, cuadrático en documentos grandes con muchas coincidencias).
+  // The spans are ordered and do not overlap: binary search (before, a linear `find`
+  // per match, quadratic in large documents with many matches).
   const from = spanAt(spans, start, (span) => start < span.end);
   const to = spanAt(spans, end - 1, (span) => end <= span.end);
   if (!from || !to || from.block !== to.block) return undefined;

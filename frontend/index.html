@@ -9,10 +9,10 @@
     <link rel="preload" href="./fonts/ObelMono-VF.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./style.css" />
     <script>
-      // Arranque: las peticiones que la app necesita nada más cargar salen ya, sin
-      // esperar a descargar y evaluar el bundle. La app las recoge con `takeEarly`
-      // (config.ts); si no coinciden con lo que pide, simplemente no se usan.
-      // Estos literales deben igualar VIEW_PREFIX / FILES_URL / CONFIG_URL de shared/paths.ts.
+      // Boot: requests the app needs right on load go out now, without
+      // waiting to download and evaluate the bundle. The app collects them with
+      // `takeEarly` (config.ts); if they do not match what it asks for, they are simply unused.
+      // These literals must match VIEW_PREFIX / FILES_URL / CONFIG_URL from shared/paths.ts.
       (function () {
         var boot = (window.__boot = { t: Date.now(), r: {} });
         function early(url, init) {

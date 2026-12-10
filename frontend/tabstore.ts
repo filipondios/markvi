@@ -1,6 +1,6 @@
-// Serialización y validación de las pestañas guardadas en `localStorage`.
-// El contenido de localStorage puede estar corrupto o ser antiguo, así que se
-// comprueba todo antes de confiar en él.
+// Serialization and validation of the tabs stored in `localStorage`.
+// The localStorage content may be corrupt or old, so
+// everything is checked before trusting it.
 
 import { isSafePath } from "./shared/paths.ts";
 
@@ -43,7 +43,7 @@ export function serializeTabs(tabs: readonly StoredTab[]) {
   return JSON.stringify({ tabs });
 }
 
-/** Etiquetas de pestaña: el sufijo más corto que no se repita entre rutas. */
+/** Tab labels: the shortest suffix that is not repeated among paths. */
 export function tabLabels(paths: readonly string[]): string[] {
   const parts = paths.map((path) => path.split("/"));
   return parts.map((segments, index) => {

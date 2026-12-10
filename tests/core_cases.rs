@@ -1,4 +1,4 @@
-//! Casos de regresión del núcleo: normalización, rutas, wiki y hash.
+//! Core regression cases: normalization, paths, wiki, and hash.
 use markvi_server::core::{hash, pure};
 use serde_json::{json, Value};
 
@@ -58,7 +58,7 @@ fn core_cases() {
         );
         if actual != case["output"] {
             failures.push(format!(
-                "{}: actual={} esperado={}",
+                "{}: actual={} expected={}",
                 case["id"], actual, case["output"]
             ));
         }
@@ -69,5 +69,5 @@ fn core_cases() {
         failures.len(),
         failures.join("\n")
     );
-    println!("{}/{} casos OK", cases.len() - failures.len(), cases.len());
+    println!("{}/{} cases OK", cases.len() - failures.len(), cases.len());
 }

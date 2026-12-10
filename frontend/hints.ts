@@ -1,6 +1,6 @@
-// Etiquetas del modo de pistas de enlaces (estilo Vimium). Con pocos enlaces
-// basta una letra; a partir de 27 se usan dos para que ninguna etiqueta sea
-// prefijo de otra y no haya ambigüedad al teclear.
+// Labels for the link hints mode (Vimium style). With few links
+// one letter is enough; from 27 on, two are used so that no label is
+// a prefix of another and there is no ambiguity while typing.
 
 const ALPHABET = "asdfghjklqwertyuiopzxcvbnm";
 

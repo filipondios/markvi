@@ -100,7 +100,7 @@
       "id": "safe-dotdot",
       "fn": "isSafePath",
       "args": [
-        "../secreto.md"
+        "../secret.md"
       ],
       "output": false
     },
@@ -108,7 +108,7 @@
       "id": "safe-hidden",
       "fn": "isSafePath",
       "args": [
-        ".oculto.md"
+        ".hidden.md"
       ],
       "output": false
     },
@@ -132,9 +132,9 @@
       "id": "newpath-sub",
       "fn": "normalizeNewPath",
       "args": [
-        "notas/idea"
+        "notes/idea"
       ],
-      "output": "notas/idea.md"
+      "output": "notes/idea.md"
     },
     {
       "id": "newpath-dot",
@@ -164,9 +164,9 @@
       "id": "newpath-unicode",
       "fn": "normalizeNewPath",
       "args": [
-        "  notas/idea ñ  "
+        "  notes/idea ñ  "
       ],
-      "output": "notas/idea ñ.md"
+      "output": "notes/idea ñ.md"
     },
     {
       "id": "split-root",
@@ -285,10 +285,10 @@
       "id": "wiki-simple",
       "fn": "parseWikiLink",
       "args": [
-        "Nota"
+        "Note"
       ],
       "output": {
-        "target": "Nota",
+        "target": "Note",
         "heading": "",
         "alias": ""
       }
@@ -297,11 +297,11 @@
       "id": "wiki-heading",
       "fn": "parseWikiLink",
       "args": [
-        "Nota#Título"
+        "Note#Title"
       ],
       "output": {
-        "target": "Nota",
-        "heading": "Título",
+        "target": "Note",
+        "heading": "Title",
         "alias": ""
       }
     },
@@ -309,11 +309,11 @@
       "id": "wiki-only-heading",
       "fn": "parseWikiLink",
       "args": [
-        "#Título"
+        "#Title"
       ],
       "output": {
         "target": "",
-        "heading": "Título",
+        "heading": "Title",
         "alias": ""
       }
     },
@@ -321,22 +321,22 @@
       "id": "wiki-alias",
       "fn": "parseWikiLink",
       "args": [
-        "Nota|texto"
+        "Note|text"
       ],
       "output": {
-        "target": "Nota",
+        "target": "Note",
         "heading": "",
-        "alias": "texto"
+        "alias": "text"
       }
     },
     {
       "id": "wiki-spaces",
       "fn": "parseWikiLink",
       "args": [
-        " Nota # Sec | alias "
+        " Note # Sec | alias "
       ],
       "output": {
-        "target": "Nota",
+        "target": "Note",
         "heading": "Sec",
         "alias": "alias"
       }
@@ -353,7 +353,7 @@
       "id": "wiki-only-alias",
       "fn": "parseWikiLink",
       "args": [
-        "|solo alias"
+        "|only alias"
       ],
       "output": null
     },
@@ -377,7 +377,7 @@
       "id": "wiki-links",
       "fn": "wikiLinks",
       "args": [
-        "uno [[A]] dos [[B|b]] tres"
+        "one [[A]] two [[B|b]] three"
       ],
       "output": [
         [
@@ -452,9 +452,9 @@
       "id": "slug-accents",
       "fn": "headingSlug",
       "args": [
-        "  Mi Título: ¡Hola!  "
+        "  My Title: Hello!  "
       ],
-      "output": "mi-título-hola"
+      "output": "my-title-hello"
     },
     {
       "id": "slug-simple",
@@ -513,14 +513,14 @@
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
         "todo",
-        "inicio.md"
+        "home.md"
       ],
       "output": "TODO.md"
     },
@@ -529,14 +529,14 @@
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
         "TODO.md",
-        "inicio.md"
+        "home.md"
       ],
       "output": "TODO.md"
     },
@@ -545,30 +545,30 @@
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
-        "  otra  ",
-        "inicio.md"
+        "  other  ",
+        "home.md"
       ],
-      "output": "notas/otra.md"
+      "output": "notes/other.md"
     },
     {
       "id": "resolve-missing",
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
-        "no existe",
-        "inicio.md"
+        "does not exist",
+        "home.md"
       ],
       "output": null
     },
@@ -577,110 +577,110 @@
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
         "idea",
-        "diario/2026/hoy.md"
+        "diary/2026/today.md"
       ],
-      "output": "diario/2026/idea.md"
+      "output": "diary/2026/idea.md"
     },
     {
       "id": "resolve-notes",
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
         "idea",
-        "notas/otra.md"
+        "notes/other.md"
       ],
-      "output": "notas/Idea.md"
+      "output": "notes/Idea.md"
     },
     {
       "id": "resolve-root-from",
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
         "idea",
-        "inicio.md"
+        "home.md"
       ],
-      "output": "notas/Idea.md"
+      "output": "notes/Idea.md"
     },
     {
       "id": "resolve-suffix-notes",
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
-        "notas/idea",
-        "diario/2026/idea.md"
+        "notes/idea",
+        "diary/2026/idea.md"
       ],
-      "output": "notas/Idea.md"
+      "output": "notes/Idea.md"
     },
     {
       "id": "resolve-suffix-year",
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
         "2026/idea",
-        "inicio.md"
+        "home.md"
       ],
-      "output": "diario/2026/idea.md"
+      "output": "diary/2026/idea.md"
     },
     {
       "id": "resolve-abs",
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
-        "/notas/otra",
-        "diario/2026/idea.md"
+        "/notes/other",
+        "diary/2026/idea.md"
       ],
-      "output": "notas/otra.md"
+      "output": "notes/other.md"
     },
     {
       "id": "resolve-abs-missing",
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
-        "/otra",
-        "inicio.md"
+        "/other",
+        "home.md"
       ],
       "output": null
     },
@@ -689,14 +689,14 @@
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
-        "../otra",
-        "notas/Idea.md"
+        "../other",
+        "notes/Idea.md"
       ],
       "output": null
     },
@@ -705,46 +705,46 @@
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
-        "./otra",
-        "notas/Idea.md"
+        "./other",
+        "notes/Idea.md"
       ],
-      "output": "notas/otra.md"
+      "output": "notes/other.md"
     },
     {
       "id": "resolve-parent",
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
-        "../inicio",
-        "notas/Idea.md"
+        "../home",
+        "notes/Idea.md"
       ],
-      "output": "inicio.md"
+      "output": "home.md"
     },
     {
       "id": "resolve-parent2",
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
-        "../../inicio",
-        "notas/Idea.md"
+        "../../home",
+        "notes/Idea.md"
       ],
       "output": null
     },
@@ -753,16 +753,16 @@
       "fn": "resolve",
       "args": [
         [
-          "inicio.md",
-          "notas/Idea.md",
-          "notas/otra.md",
-          "diario/2026/idea.md",
+          "home.md",
+          "notes/Idea.md",
+          "notes/other.md",
+          "diary/2026/idea.md",
           "TODO.md"
         ],
         "",
-        "notas/otra.md"
+        "notes/other.md"
       ],
-      "output": "notas/otra.md"
+      "output": "notes/other.md"
     },
     {
       "id": "resolve-empty-index",

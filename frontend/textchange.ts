@@ -4,7 +4,7 @@ export interface TextChange {
   insert: string;
 }
 
-/** Calcula el cambio contiguo mínimo entre dos textos, respetando pares UTF-16. */
+/** Computes the minimal contiguous change between two texts, respecting UTF-16 pairs. */
 export function minimalTextChange(before: string, after: string): TextChange {
   let from = 0;
   const sharedLength = Math.min(before.length, after.length);

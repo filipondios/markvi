@@ -1,6 +1,6 @@
-// Máquina de estados del teclado de la portada, independiente de `viewnav.ts`
-// (que sigue dedicado al documento abierto). Recibe teclas y devuelve comandos:
-// el DOM y el filtro viven en `list.ts`, así que esto se prueba sin navegador.
+// Index keyboard state machine, independent of `viewnav.ts`
+// (which remains dedicated to the open document). It receives keys and returns
+// commands: the DOM and the filter live in `list.ts`, so this is tested without a browser.
 
 import { createCountState, isPlainControl, isPlainKey, type ViewKey } from "../keynav.ts";
 
@@ -15,7 +15,7 @@ export type ListCommand =
   | { type: "cancel" };
 
 export interface ListNav {
-  /** Texto pendiente para la barra de estado, p. ej. `5` o `g`. */
+  /** Pending text for the status bar, e.g. `5` or `g`. */
   readonly pending: string;
   handle(input: ViewKey): ListCommand | undefined;
   reset(): void;
@@ -35,14 +35,14 @@ export function createListNav(): ListNav {
       const { key } = input;
       if (!isPlainKey(input)) return undefined;
 
-      // Las combinaciones con Ctrl (medio página, histórico…) son del documento:
-      // aquí no aplican y el prefijo pendiente se descarta.
+      // Ctrl combinations (half page, history…) belong to the document:
+      // they do not apply here and the pending prefix is discarded.
       if (isPlainControl(input)) {
         state.reset();
         return undefined;
       }
 
-      // Un prefijo pendiente consume la tecla siguiente, aunque sea dígito.
+      // A pending prefix consumes the next key, even if it is a digit.
       if (state.prefix) {
         state.reset();
         return key === "g" ? { type: "top" } : undefined;

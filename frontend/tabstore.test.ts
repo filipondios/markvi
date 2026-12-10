@@ -3,43 +3,43 @@ import { isSafePath } from "./shared/paths.ts";
 import { parseStoredTabs, serializeTabs, tabLabels } from "./tabstore.ts";
 
 describe("isSafePath", () => {
-  test("acepta rutas Markdown relativas", () => {
+  test("accepts relative Markdown paths", () => {
     expect(isSafePath("TODO.md")).toBe(true);
-    expect(isSafePath("notas/otra nota.md")).toBe(true);
+    expect(isSafePath("notes/other note.md")).toBe(true);
     expect(isSafePath("a/b/c.MD")).toBe(true);
   });
 
-  test("rechaza rutas que no deberían venir del servidor", () => {
+  test("rejects paths that should not come from the server", () => {
     expect(isSafePath("")).toBe(false);
-    expect(isSafePath("nota.txt")).toBe(false);
+    expect(isSafePath("note.txt")).toBe(false);
     expect(isSafePath("/TODO.md")).toBe(false);
     expect(isSafePath("../TODO.md")).toBe(false);
-    expect(isSafePath("notas/../../TODO.md")).toBe(false);
+    expect(isSafePath("notes/../../TODO.md")).toBe(false);
     expect(isSafePath(".git/config.md")).toBe(false);
-    expect(isSafePath("notas//otra.md")).toBe(false);
-    expect(isSafePath("notas\\otra.md")).toBe(false);
+    expect(isSafePath("notes//other.md")).toBe(false);
+    expect(isSafePath("notes\\other.md")).toBe(false);
     expect(isSafePath("a\0.md")).toBe(false);
   });
 });
 
 describe("parseStoredTabs", () => {
-  test("devuelve una lista vacía si no hay nada o está corrupto", () => {
+  test("returns an empty list if there is nothing or it is corrupted", () => {
     expect(parseStoredTabs(null)).toEqual([]);
     expect(parseStoredTabs("")).toEqual([]);
-    expect(parseStoredTabs("no es json")).toEqual([]);
+    expect(parseStoredTabs("not json")).toEqual([]);
     expect(parseStoredTabs("null")).toEqual([]);
     expect(parseStoredTabs("{}")).toEqual([]);
     expect(parseStoredTabs('{"tabs":"no"}')).toEqual([]);
   });
 
-  test("valida, normaliza y elimina duplicados", () => {
+  test("validates, normalizes and removes duplicates", () => {
     const raw = JSON.stringify({
       tabs: [
         { path: "TODO.md", mode: "edit" },
         { path: "TODO.md", mode: "view" },
-        { path: "notas/otra.md" },
-        { path: "notas/otra.md", mode: "otro" },
-        { path: "../fuera.md", mode: "edit" },
+        { path: "notes/other.md" },
+        { path: "notes/other.md", mode: "other" },
+        { path: "../outside.md", mode: "edit" },
         { path: 42, mode: "view" },
         null,
       ],
@@ -47,32 +47,32 @@ describe("parseStoredTabs", () => {
 
     expect(parseStoredTabs(raw)).toEqual([
       { path: "TODO.md", mode: "edit" },
-      { path: "notas/otra.md", mode: "view" },
+      { path: "notes/other.md", mode: "view" },
     ]);
   });
 });
 
 describe("serializeTabs", () => {
-  test("produce un JSON que parseStoredTabs vuelve a leer", () => {
+  test("produces JSON that parseStoredTabs reads back", () => {
     const tabs = [
       { path: "TODO.md", mode: "view" as const },
-      { path: "notas/otra.md", mode: "edit" as const },
+      { path: "notes/other.md", mode: "edit" as const },
     ];
     expect(parseStoredTabs(serializeTabs(tabs))).toEqual(tabs);
   });
 });
 
 describe("tabLabels", () => {
-  test("usa el nombre del archivo si no se repite", () => {
-    expect(tabLabels(["TODO.md", "notas/otra.md"])).toEqual(["TODO.md", "otra.md"]);
+  test("uses the file name if it is not repeated", () => {
+    expect(tabLabels(["TODO.md", "notes/other.md"])).toEqual(["TODO.md", "other.md"]);
   });
 
-  test("añade la carpeta mínima para desambiguar", () => {
+  test("adds the minimal folder to disambiguate", () => {
     expect(tabLabels(["a/x.md", "b/x.md"])).toEqual(["a/x.md", "b/x.md"]);
     expect(tabLabels(["a/b/x.md", "c/b/x.md"])).toEqual(["a/b/x.md", "c/b/x.md"]);
   });
 
-  test("mantiene el nombre raíz si no hay carpeta que añadir", () => {
-    expect(tabLabels(["x.md", "notas/x.md"])).toEqual(["x.md", "notas/x.md"]);
+  test("keeps the root name if there is no folder to add", () => {
+    expect(tabLabels(["x.md", "notes/x.md"])).toEqual(["x.md", "notes/x.md"]);
   });
 });

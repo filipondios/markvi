@@ -1,4 +1,4 @@
-//! Casos de regresión de búsqueda y backlinks.
+//! Search and backlinks regression cases.
 use markvi_server::{core::pure::WikiIndex, search};
 use serde_json::Value;
 
@@ -59,7 +59,7 @@ fn search_cases() {
         );
         if actual != case["output"] {
             failures.push(format!(
-                "{}:\n  actual={}\n  esperado={}",
+                "{}:\n  actual={}\n  expected={}",
                 case["id"], actual, case["output"]
             ));
         }
@@ -70,5 +70,5 @@ fn search_cases() {
         failures.len(),
         failures.join("\n")
     );
-    println!("{}/{} casos OK", cases.len() - failures.len(), cases.len());
+    println!("{}/{} cases OK", cases.len() - failures.len(), cases.len());
 }

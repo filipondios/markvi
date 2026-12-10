@@ -5,7 +5,7 @@
       "fn": "searchText",
       "args": [
         "a.md",
-        "uno\nfoo bar foo\ndos",
+        "one\nfoo bar foo\ntwo",
         "foo",
         10
       ],
@@ -213,8 +213,8 @@
       "fn": "searchText",
       "args": [
         "a.md",
-        "    - [ ] comprar pan",
-        "pan",
+        "    - [ ] buy bread",
+        "bread",
         10
       ],
       "output": {
@@ -222,11 +222,11 @@
           {
             "path": "a.md",
             "line": 1,
-            "text": "- [ ] comprar pan",
+            "text": "- [ ] buy bread",
             "matches": [
               [
-                14,
-                17
+                10,
+                15
               ]
             ]
           }
@@ -239,8 +239,8 @@
       "fn": "searchText",
       "args": [
         "a.md",
-        "uno\r\ndos\r\ntres objetivo",
-        "objetivo",
+        "one\r\ntwo\r\nthree target",
+        "target",
         10
       ],
       "output": {
@@ -248,11 +248,11 @@
           {
             "path": "a.md",
             "line": 3,
-            "text": "tres objetivo",
+            "text": "three target",
             "matches": [
               [
-                5,
-                13
+                6,
+                12
               ]
             ]
           }
@@ -265,8 +265,8 @@
       "fn": "searchText",
       "args": [
         "a.md",
-        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aguja bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-        "aguja",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa needle bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "needle",
         10
       ],
       "output": {
@@ -274,11 +274,11 @@
           {
             "path": "a.md",
             "line": 1,
-            "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aguja bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa needle bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "matches": [
               [
                 41,
-                46
+                47
               ]
             ]
           }
@@ -403,8 +403,8 @@
       "fn": "searchText",
       "args": [
         "a.md",
-        "😀😀 aguja 😀",
-        "aguja",
+        "😀😀 needle 😀",
+        "needle",
         10
       ],
       "output": {
@@ -412,11 +412,11 @@
           {
             "path": "a.md",
             "line": 1,
-            "text": "😀😀 aguja 😀",
+            "text": "😀😀 needle 😀",
             "matches": [
               [
                 5,
-                10
+                11
               ]
             ]
           }
@@ -428,7 +428,7 @@
       "id": "extract-basic",
       "fn": "extractLinks",
       "args": [
-        "ver [[Nota]] y [texto](otra.md#sec) fin"
+        "see [[Note]] and [text](other.md#sec) end"
       ],
       "output": [
         {
@@ -438,16 +438,16 @@
             12
           ],
           "kind": "wiki",
-          "target": "Nota"
+          "target": "Note"
         },
         {
           "line": 1,
           "range": [
-            15,
-            35
-          ],
+                17,
+                37
+              ],
           "kind": "markdown",
-          "target": "otra.md#sec"
+          "target": "other.md#sec"
         }
       ]
     },
@@ -455,7 +455,7 @@
       "id": "extract-fences",
       "fn": "extractLinks",
       "args": [
-        "```\n[[Ignorada]]\n```\n\n[[Real]]\n\n~~~\n[[No]]\n~~~"
+        "```\n[[Ignored]]\n```\n\n[[Real]]\n\n~~~\n[[No]]\n~~~"
       ],
       "output": [
         {
@@ -473,17 +473,17 @@
       "id": "extract-inline",
       "fn": "extractLinks",
       "args": [
-        "código `[[No]]` y [[Si]]"
+        "code `[[No]]` and [[Yes]]"
       ],
       "output": [
         {
           "line": 1,
           "range": [
-            18,
-            24
-          ],
+                18,
+                25
+              ],
           "kind": "wiki",
-          "target": "Si"
+          "target": "Yes"
         }
       ]
     },
@@ -491,15 +491,15 @@
       "id": "extract-image",
       "fn": "extractLinks",
       "args": [
-        "![img](a.md) y [[Real]]"
+        "![img](a.md) and [[Real]]"
       ],
       "output": [
         {
           "line": 1,
           "range": [
-            15,
-            23
-          ],
+                17,
+                25
+              ],
           "kind": "wiki",
           "target": "Real"
         }
@@ -509,15 +509,15 @@
       "id": "extract-inline-triple-backticks",
       "fn": "extractLinks",
       "args": [
-        "```inline``` texto [[t]]"
+        "```inline``` text [[t]]"
       ],
       "output": [
         {
           "line": 1,
           "range": [
-            19,
-            24
-          ],
+                18,
+                23
+              ],
           "kind": "wiki",
           "target": "t"
         }
@@ -582,7 +582,7 @@
       "fn": "markdownTarget",
       "args": [
         "../TODO.md",
-        "notas/otra.md"
+        "notes/other.md"
       ],
       "output": "TODO.md"
     },
@@ -591,18 +591,18 @@
       "fn": "markdownTarget",
       "args": [
         "./b.md#x",
-        "notas/a.md"
+        "notes/a.md"
       ],
-      "output": "notas/b.md"
+      "output": "notes/b.md"
     },
     {
       "id": "md-target-abs",
       "fn": "markdownTarget",
       "args": [
-        "/notas/b.md",
+        "/notes/b.md",
         "x/a.md"
       ],
-      "output": "notas/b.md"
+      "output": "notes/b.md"
     },
     {
       "id": "md-target-encoded",
@@ -664,32 +664,32 @@
       "args": [
         [
           "a.md",
-          "notas/b.md"
+          "notes/b.md"
         ],
-        "sin enlaces\n[[a]] y [de nuevo](../a.md)\n[[a#Sec|alias]]\n[[c]]",
-        "notas/b.md",
+        "no links\n[[a]] and [again](../a.md)\n[[a#Sec|alias]]\n[[c]]",
+        "notes/b.md",
         "a.md",
         20
       ],
       "output": {
         "hits": [
           {
-            "path": "notas/b.md",
+            "path": "notes/b.md",
             "line": 2,
-            "text": "[[a]] y [de nuevo](../a.md)",
+            "text": "[[a]] and [again](../a.md)",
             "matches": [
               [
                 0,
                 5
               ],
               [
-                8,
-                27
+                10,
+                26
               ]
             ]
           },
           {
-            "path": "notas/b.md",
+            "path": "notes/b.md",
             "line": 3,
             "text": "[[a#Sec|alias]]",
             "matches": [

@@ -1,5 +1,5 @@
-// Convenciones de rutas de MarkVi. Sin Node ni DOM: las usan el servidor y el
-// navegador. Todas las rutas relativas son POSIX, sin `./` ni `/` inicial.
+// MarkVi path conventions. Without Node or DOM: the server and the browser use
+// them. All relative paths are POSIX, without `./` or a leading `/`.
 
 export const VIEW_PREFIX = "/view/";
 export const FILES_PREFIX = "/files/";
@@ -11,7 +11,7 @@ export const SEARCH_URL = "/api/search";
 export const BACKLINKS_URL = "/api/backlinks";
 export const EVENTS_URL = "/api/events";
 
-/** Ruta tolerante de la API: sanea separadores y prefijos. */
+/** Lenient API path: sanitizes separators and prefixes. */
 export function normalizePath(path: string): string {
   return path.replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\/+/, "");
 }
@@ -20,7 +20,7 @@ export function isMarkdownPath(path: string): boolean {
   return path.toLowerCase().endsWith(".md");
 }
 
-/** Ruta estricta para entrada del usuario o `localStorage`. */
+/** Strict path for user input or `localStorage`. */
 export function isSafePath(path: string): boolean {
   if (!isMarkdownPath(path)) return false;
   if (path.startsWith("/") || path.includes("\0") || path.includes("\\")) return false;
@@ -29,12 +29,12 @@ export function isSafePath(path: string): boolean {
     .every((segment) => segment.length > 0 && segment !== ".." && !segment.startsWith("."));
 }
 
-/** Nombre de archivo escrito por el usuario: ruta estricta con `.md` implícita. */
+/** File name written by the user: strict path with implicit `.md`. */
 export function normalizeNewPath(input: string): string | null {
   let path = input.trim().replace(/^\.\//, "").replace(/\/{2,}/g, "/");
   if (!path) return null;
   if (!isMarkdownPath(path)) path += ".md";
-  // Caracteres de control: el sistema de archivos los admite, la URL no los quiere.
+  // Control characters: the filesystem accepts them, the URL does not want them.
   if (/[\u0000-\u001f\u007f]/.test(path)) return null;
   return isSafePath(path) ? path : null;
 }

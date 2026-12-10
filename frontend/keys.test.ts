@@ -2,13 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { createLeader, isModifierKey } from "./keys.ts";
 
 describe("createLeader", () => {
-  test("ignora teclas si no se ha pulsado la líder", () => {
+  test("ignores keys if the leader has not been pressed", () => {
     const leader = createLeader([{ keys: ["f"], run: () => {} }], { timeout: 0 });
     expect(leader.active).toBe(false);
     expect(leader.feed("f")).toBe("ignored");
   });
 
-  test("ejecuta una acción de una sola tecla", () => {
+  test("runs a single-key action", () => {
     let calls = 0;
     const leader = createLeader([{ keys: ["f"], run: () => calls++ }], { timeout: 0 });
 
@@ -19,7 +19,7 @@ describe("createLeader", () => {
     expect(leader.active).toBe(false);
   });
 
-  test("soporta secuencias de varias teclas", () => {
+  test("supports multi-key sequences", () => {
     const calls: string[] = [];
     const leader = createLeader(
       [
@@ -37,7 +37,7 @@ describe("createLeader", () => {
     expect(calls).toEqual(["gt"]);
   });
 
-  test("una secuencia desconocida cancela la líder", () => {
+  test("an unknown sequence cancels the leader", () => {
     let calls = 0;
     const leader = createLeader([{ keys: ["f"], run: () => calls++ }], { timeout: 0 });
 
@@ -48,7 +48,7 @@ describe("createLeader", () => {
     expect(calls).toBe(0);
   });
 
-  test("cancel() olvida la secuencia pendiente", () => {
+  test("cancel() forgets the pending sequence", () => {
     const leader = createLeader([{ keys: ["f"], run: () => {} }], { timeout: 0 });
 
     leader.start();
@@ -57,7 +57,7 @@ describe("createLeader", () => {
     expect(leader.feed("f")).toBe("ignored");
   });
 
-  test("la secuencia caduca tras el timeout", async () => {
+  test("the sequence expires after the timeout", async () => {
     const leader = createLeader([{ keys: ["f"], run: () => {} }], { timeout: 5 });
 
     leader.start();
@@ -66,7 +66,7 @@ describe("createLeader", () => {
     expect(leader.active).toBe(false);
   });
 
-  test("timeout 0 mantiene activa la líder hasta cancelar o resolver", async () => {
+  test("timeout 0 keeps the leader active until cancel or resolve", async () => {
     const leader = createLeader([{ keys: ["f"], run: () => {} }], { timeout: 0 });
     leader.start();
     await Bun.sleep(30);
@@ -75,7 +75,7 @@ describe("createLeader", () => {
     expect(leader.active).toBe(false);
   });
 
-  test("identifica modificadores para ignorarlos durante la líder", () => {
+  test("identifies modifiers to ignore them during the leader", () => {
     const modifiers = [
       "Shift", "Control", "Alt", "AltGraph", "Meta", "OS", "Super", "Hyper",
       "Fn", "CapsLock", "NumLock", "ScrollLock",
@@ -85,19 +85,19 @@ describe("createLeader", () => {
       expect(isModifierKey(key)).toBe(false);
     }
 
-    // La app descarta estos modificadores antes de alimentar la líder; si uno se
-    // quitara de la lista, la aserción exhaustiva de arriba lo detectaría.
+    // The app discards these modifiers before feeding the leader; if one were
+    // removed from the list, the exhaustive assertion above would catch it.
     const leader = createLeader([{ keys: ["f"], run: () => {} }], { timeout: 0 });
     leader.start();
     expect(leader.feed("f")).toBe("handled");
   });
 
-  test("expone la secuencia pendiente y las continuaciones", () => {
+  test("exposes the pending sequence and the continuations", () => {
     const leader = createLeader(
       [
-        { keys: ["g", "t"], label: "Pestaña siguiente", run: () => {} },
-        { keys: ["g", "d"], label: "Definición", run: () => {} },
-        { keys: ["f"], label: "Buscar", run: () => {} },
+        { keys: ["g", "t"], label: "Next tab", run: () => {} },
+        { keys: ["g", "d"], label: "Definition", run: () => {} },
+        { keys: ["f"], label: "Search", run: () => {} },
       ],
       { timeout: 0 },
     );
@@ -105,20 +105,20 @@ describe("createLeader", () => {
     leader.start();
     expect(leader.pending).toEqual([]);
     expect(leader.available().map((action) => action.label)).toEqual([
-      "Pestaña siguiente",
-      "Definición",
-      "Buscar",
+      "Next tab",
+      "Definition",
+      "Search",
     ]);
 
     leader.feed("g");
     expect(leader.pending).toEqual(["g"]);
     expect(leader.available().map((action) => action.label)).toEqual([
-      "Pestaña siguiente",
-      "Definición",
+      "Next tab",
+      "Definition",
     ]);
   });
 
-  test("onCancel se llama al cancelar, fallar o ejecutar", () => {
+  test("onCancel is called on cancel, miss or run", () => {
     let cancels = 0;
     const leader = createLeader([{ keys: ["f"], run: () => {} }], {
       timeout: 0,

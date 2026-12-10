@@ -1,6 +1,6 @@
 import { readingBlockIndex, type BlockBox } from "./lines.ts";
 
-/** Estado explícito del bloque de lectura, independiente del scroll disponible. */
+/** Explicit state of the reading block, independent of the available scroll. */
 export interface ReadingCursor {
   readonly index: number | undefined;
   current(

@@ -1,7 +1,7 @@
-//! El binario arranca aunque alguna variable de entorno no sea UTF-8.
+//! The binary starts even if an environment variable is not UTF-8.
 #[cfg(unix)]
 #[test]
-fn arranca_con_variable_de_entorno_no_utf8() {
+fn starts_with_non_utf8_environment_variable() {
     use std::{
         ffi::OsStr,
         io::{BufRead, BufReader},
@@ -33,6 +33,6 @@ fn arranca_con_variable_de_entorno_no_utf8() {
     let _ = std::fs::remove_dir_all(&root);
     assert!(
         first.starts_with("markvi serving"),
-        "salida inesperada: {first:?} ({status})"
+        "unexpected output: {first:?} ({status})"
     );
 }

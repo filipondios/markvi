@@ -8,7 +8,7 @@ import {
   type SourceLike,
 } from "./events.ts";
 
-// --- Dobles del navegador: varias «ventanas» comparten candados y canal --------
+// --- Browser doubles: several "windows" share locks and channel --------
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -54,7 +54,7 @@ class FakeChannel implements ChannelLike {
     bus.channels.add(this);
   }
   postMessage(message: unknown) {
-    // Como BroadcastChannel: llega a las demás, no a quien lo envía, y es asíncrono.
+    // Like BroadcastChannel: it reaches the others, not the sender, and is async.
     for (const other of this.bus.channels) {
       if (other !== this) queueMicrotask(() => other.onmessage?.({ data: message }));
     }
@@ -106,9 +106,9 @@ function setup() {
 
 const message = (event: DiskEvent) => JSON.stringify(event);
 
-// --- Pruebas ------------------------------------------------------------------
+// --- Tests ------------------------------------------------------------------
 
-test("parseDiskEvent acepta solo eventos válidos", () => {
+test("parseDiskEvent accepts only valid events", () => {
   expect(parseDiskEvent({ type: "change", path: "a.md" })).toEqual({ type: "change", path: "a.md" });
   expect(parseDiskEvent({ type: "delete", path: "a.md", extra: 1 })).toEqual({
     type: "delete",
@@ -120,10 +120,10 @@ test("parseDiskEvent acepta solo eventos válidos", () => {
   expect(parseDiskEvent("change")).toBeNull();
 });
 
-test("resync del servidor fuerza revisión completa y se reparte a las demás ventanas", async () => {
+test("a server resync forces a full refresh and is shared with the other windows", async () => {
   const { openWindow, sources } = setup();
-  const leader = openWindow("lidere");
-  const other = openWindow("otra");
+  const leader = openWindow("leader");
+  const other = openWindow("other");
   await tick();
 
   sources[0]!.emit("open");
@@ -136,7 +136,7 @@ test("resync del servidor fuerza revisión completa y se reparte a las demás ve
   expect(other.resyncs).toEqual([true]);
 });
 
-test("sin Web Locks ni BroadcastChannel abre su propio flujo, como antes", () => {
+test("without Web Locks or BroadcastChannel it opens its own stream, like before", () => {
   const sources: FakeSource[] = [];
   const events: string[] = [];
   const resyncs: boolean[] = [];
@@ -161,7 +161,7 @@ test("sin Web Locks ni BroadcastChannel abre su propio flujo, como antes", () =>
   expect(events).toEqual(["a.md"]);
 });
 
-test("con varias ventanas solo la primera abre el flujo y las demás reciben los eventos", async () => {
+test("with several windows only the first opens the stream and the others receive the events", async () => {
   const { openWindow, sources } = setup();
   const first = openWindow("1");
   const second = openWindow("2");
@@ -172,19 +172,19 @@ test("con varias ventanas solo la primera abre el flujo y las demás reciben los
   expect([first.hub.leader, second.hub.leader, third.hub.leader]).toEqual([true, false, false]);
 
   sources[0]!.emit("open");
-  sources[0]!.emit("message", message({ type: "change", path: "nota.md" }));
-  sources[0]!.emit("message", message({ type: "delete", path: "vieja.md" }));
+  sources[0]!.emit("message", message({ type: "change", path: "note.md" }));
+  sources[0]!.emit("message", message({ type: "delete", path: "old.md" }));
   await tick();
 
   for (const window of [first, second, third]) {
-    expect(window.events).toEqual(["change:nota.md", "delete:vieja.md"]);
+    expect(window.events).toEqual(["change:note.md", "delete:old.md"]);
   }
-  // La primera conexión solo refresca el índice de la líder; las demás no revisan nada.
+  // The first connection only refreshes the leader's index; the others refresh nothing.
   expect(first.resyncs).toEqual([false]);
   expect(second.resyncs).toEqual([]);
 });
 
-test("al cerrarse la líder otra ventana hereda el flujo y todas revisan el estado", async () => {
+test("when the leader closes another window inherits the stream and all refresh the state", async () => {
   const { openWindow, sources } = setup();
   const first = openWindow("1");
   const second = openWindow("2");
@@ -200,7 +200,7 @@ test("al cerrarse la líder otra ventana hereda el flujo y todas revisan el esta
   expect(sources).toHaveLength(2);
   expect([second.hub.leader, third.hub.leader]).toEqual([true, false]);
 
-  // Al abrirse el flujo heredado se revisa todo: lo ocurrido entremedias se perdió.
+  // When the inherited stream opens everything is refreshed: what happened in between was lost.
   sources[1]!.emit("open");
   await tick();
   expect(second.resyncs).toEqual([true]);
@@ -212,49 +212,49 @@ test("al cerrarse la líder otra ventana hereda el flujo y todas revisan el esta
   expect(third.events).toEqual(["change:x.md"]);
 });
 
-test("una reconexión del flujo pide revisar el estado completo a todas las ventanas", async () => {
+test("a stream reconnection asks all windows to refresh the full state", async () => {
   const { openWindow, sources } = setup();
   const first = openWindow("1");
   const second = openWindow("2");
   await tick();
 
-  sources[0]!.emit("open"); // primera conexión
-  sources[0]!.emit("open"); // reconexión automática del EventSource
+  sources[0]!.emit("open"); // first connection
+  sources[0]!.emit("open"); // automatic EventSource reconnection
   await tick();
 
   expect(first.resyncs).toEqual([false, true]);
   expect(second.resyncs).toEqual([true]);
 });
 
-test("ignora mensajes inválidos, del flujo y del canal", async () => {
+test("ignores invalid messages, from the stream and from the channel", async () => {
   const { openWindow, sources, channels } = setup();
   const first = openWindow("1");
   const second = openWindow("2");
   await tick();
 
-  sources[0]!.emit("message", "no es json");
+  sources[0]!.emit("message", "not json");
   sources[0]!.emit("message", message({ type: "rename", path: "a.md" } as unknown as DiskEvent));
   sources[0]!.emit("message", "null");
   await tick();
   expect(first.events).toEqual([]);
   expect(second.events).toEqual([]);
 
-  // Un mensaje ajeno por el canal tampoco llega a la aplicación.
+  // A foreign message through the channel does not reach the application either.
   const intruder = new FakeChannel(channels);
   intruder.postMessage({ kind: "event", event: { type: "change" } });
-  intruder.postMessage({ kind: "otra-cosa" });
-  intruder.postMessage("texto");
+  intruder.postMessage({ kind: "other-thing" });
+  intruder.postMessage("text");
   await tick();
   expect(second.events).toEqual([]);
   expect(second.resyncs).toEqual([]);
 
-  // Un mensaje válido por el mismo canal sí llega: la prueba no es vacua.
+  // A valid message through the same channel does arrive: the test is not vacuous.
   intruder.postMessage({ kind: "event", event: { type: "change", path: "ok.md" } });
   await tick();
   expect(second.events).toEqual(["change:ok.md"]);
 });
 
-test("si Web Locks falla, abre un flujo propio en lugar de quedarse sin avisos", async () => {
+test("if Web Locks fails, it opens its own stream instead of being left without events", async () => {
   const sources: FakeSource[] = [];
   const hub = createEventHub({
     url: "/api/events",
@@ -278,7 +278,7 @@ test("si Web Locks falla, abre un flujo propio en lugar de quedarse sin avisos",
   expect(hub.leader).toBe(true);
 });
 
-test("cerrar el hub cierra el flujo y no abre otro después", async () => {
+test("closing the hub closes the stream and does not open another afterwards", async () => {
   const { openWindow, sources } = setup();
   const only = openWindow("1");
   await tick();

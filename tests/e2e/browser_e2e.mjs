@@ -1,7 +1,7 @@
 /**
- * E2E de navegador sobre el binario Rust y una copia temporal de example/.
- * Uso: bun run test:e2e
- * Requiere Playwright + Chromium (devDependency del repo). No modifica example/.
+ * Browser E2E over the Rust binary and a temporary copy of example/.
+ * Usage: bun run test:e2e
+ * Requires Playwright + Chromium (repo devDependency). Does not modify example/.
  */
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
@@ -50,7 +50,7 @@ async function withServer(configText, fn) {
     await writeFile(config, configText);
     const port = await freePort();
     const log = await stat(BIN).catch(() => null);
-    assert(log?.isFile(), `binario no encontrado: ${BIN} (¿cargo build?)`);
+    assert(log?.isFile(), `binary not found: ${BIN} (cargo build?)`);
     const proc = spawn(BIN, [vault, "--port", String(port), "--config", config], {
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -66,7 +66,7 @@ async function withServer(configText, fn) {
             return false;
           }
         },
-        `servidor Rust no arrancó en ${port}: ${out}`,
+        `Rust server did not start on ${port}: ${out}`,
       );
       return await fn({ base, vault, dir });
     } finally {
@@ -86,14 +86,14 @@ async function withServer(configText, fn) {
 function openPage(browser, errors) {
   return browser.newContext({ viewport: { width: 1100, height: 720 } }).then(async (ctx) => {
     const page = await ctx.newPage();
-    // Navegar con el editor abierto puede disparar un beforeunload; se acepta.
+    // Navigating with the editor open may fire a beforeunload; it is accepted.
     page.on("dialog", (d) => d.accept());
     page.on("pageerror", (e) => errors.push(`pageerror: ${e}`));
     page.on("console", (m) => {
       if (m.type() === "error") errors.push(`console: ${m.text()} @ ${m.location()?.url ?? ""}`);
     });
     page.on("requestfailed", (r) => {
-      // SSE y peticiones en vuelo se abortan al navegar/cerrar: esperado.
+      // SSE and in-flight requests are aborted on navigation/close: expected.
       if (r.failure()?.errorText === "net::ERR_ABORTED" &&
           /\/(api\/(events|file|tree))?$/.test(new URL(r.url()).pathname)) return;
       errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`);
@@ -108,11 +108,11 @@ async function closeEditor(page) {
   await page.keyboard.press(":");
   await page.keyboard.type("q!");
   await page.keyboard.press("Enter");
-  await waitFor(async () => (await page.locator("#status-mode").getAttribute("data-mode")) === "view", "cerrar editor");
+  await waitFor(async () => (await page.locator("#status-mode").getAttribute("data-mode")) === "view", "close editor");
 }
 
 async function gotoView(page, base, doc) {
-  // El editor se restaura tras recargar: se cierra para aislar cada verificación.
+  // The editor is restored after reload: it is closed to isolate each check.
   await closeEditor(page);
   await page.goto(`${base}${VIEW(doc)}`);
   await page.waitForSelector("#content h1");
@@ -134,166 +134,166 @@ async function check(name, fn) {
 async function main() {
   const browser = await chromium.launch();
   try {
-    console.log("Servidor Rust — assets, rutas y funciones del navegador:");
+    console.log("Rust server — assets, routes and browser functions:");
 
     await withServer("", async ({ base, vault }) => {
       const errors = [];
       const page = await openPage(browser, errors);
 
-      await check("assets servidos desde Rust (HTML + chunks con hash)", async () => {
+      await check("assets served from Rust (HTML + hashed chunks)", async () => {
         const resp = await fetch(`${base}/`);
         assert(resp.status === 200, `GET / -> ${resp.status}`);
         const html = await resp.text();
-        assert(resp.headers.get("content-type")?.includes("text/html"), "content-type de / no es HTML");
-        assert(/chunk-[\w-]+\.js/.test(html) && /chunk-[\w-]+\.css/.test(html), "HTML sin chunks hasheados");
+        assert(resp.headers.get("content-type")?.includes("text/html"), "content-type of / is not HTML");
+        assert(/chunk-[\w-]+\.js/.test(html) && /chunk-[\w-]+\.css/.test(html), "HTML without hashed chunks");
         const refs = [...html.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map((m) => m[1]).filter((p) => p !== "/");
-        assert(refs.length >= 3, `solo ${refs.length} assets referenciados`);
+        assert(refs.length >= 3, `only ${refs.length} assets referenced`);
         for (const ref of refs) {
           const r = await fetch(`${base}${ref}`);
           assert(r.status === 200, `GET ${ref} -> ${r.status}`);
-          assert((await r.arrayBuffer()).byteLength > 0, `${ref} vacío`);
-          assert(r.headers.get("etag"), `${ref} sin ETag`);
+          assert((await r.arrayBuffer()).byteLength > 0, `${ref} is empty`);
+          assert(r.headers.get("etag"), `${ref} without ETag`);
         }
-        // Verificación contractual de todo el manifiesto, incluidos assets que
-        // solo se referencian desde el bundle JS (p. ej. el logo de la portada).
+        // Contractual verification of the whole manifest, including assets that
+        // are only referenced from the JS bundle (e.g. the cover logo).
         const manifest = JSON.parse(await readFile(join(ROOT, "frontend/dist/manifest.json"), "utf8"));
         for (const [ref, entry] of Object.entries(manifest.assets)) {
           const r = await fetch(`${base}${ref}`);
           assert(r.status === 200, `GET ${ref} -> ${r.status}`);
-          assert(r.headers.get("etag") === entry.etag, `ETag de ${ref} distinto del manifiesto`);
-          assert(r.headers.get("content-type") === entry.content_type, `content-type de ${ref} distinto`);
+          assert(r.headers.get("etag") === entry.etag, `ETag of ${ref} differs from the manifest`);
+          assert(r.headers.get("content-type") === entry.content_type, `content-type of ${ref} differs`);
         }
       });
 
-      await check("ruta directa /view/index.md y refresh", async () => {
+      await check("direct path /view/index.md and refresh", async () => {
         await gotoView(page, base, "index.md");
-        assert((await page.locator("#content h1").textContent()) === "Welcome to MarkVi", "h1 incorrecto");
+        assert((await page.locator("#content h1").textContent()) === "Welcome to MarkVi", "wrong h1");
         await page.reload();
         await page.waitForSelector("#content h1");
-        assert((await page.locator("#content h1").textContent()) === "Welcome to MarkVi", "h1 tras refresh incorrecto");
-        assert(page.url().endsWith(VIEW("index.md")), "URL tras refresh incorrecta");
+        assert((await page.locator("#content h1").textContent()) === "Welcome to MarkVi", "wrong h1 after refresh");
+        assert(page.url().endsWith(VIEW("index.md")), "wrong URL after refresh");
       });
 
-      await check("ruta directa y refresh con prefijo anidado", async () => {
+      await check("direct path and refresh with nested prefix", async () => {
         await mkdir(join(vault, "sub"));
-        await writeFile(join(vault, "sub/nested.md"), "# Nested\n\nContenido anidado.\n");
+        await writeFile(join(vault, "sub/nested.md"), "# Nested\n\nNested content.\n");
         await gotoView(page, base, "sub/nested.md");
-        assert((await page.locator("#content h1").textContent()) === "Nested", "h1 anidado incorrecto");
+        assert((await page.locator("#content h1").textContent()) === "Nested", "wrong nested h1");
         await page.reload();
         await page.waitForSelector("#content h1");
-        assert((await page.locator("#content h1").textContent()) === "Nested", "h1 anidado tras refresh incorrecto");
+        assert((await page.locator("#content h1").textContent()) === "Nested", "wrong nested h1 after refresh");
       });
 
-      await check("editor Vim: entrada, modos y guardado :w en disco", async () => {
+      await check("Vim editor: entry, modes and :w save to disk", async () => {
         const marker = "E2E_SAVED_MARKER";
         await gotoView(page, base, "index.md");
         await page.keyboard.press("a");
         await page.locator(".cm-editor").waitFor();
-        assert((await page.locator("#status-mode").getAttribute("data-mode")) === "normal", "editor no starts en modo normal");
-        await page.keyboard.press("o"); // línea nueva: no rompe el h1 del documento
-        await waitFor(async () => (await page.locator("#status-mode").getAttribute("data-mode")) === "insert", "modo insert");
+        assert((await page.locator("#status-mode").getAttribute("data-mode")) === "normal", "editor does not start in normal mode");
+        await page.keyboard.press("o"); // new line: does not break the document h1
+        await waitFor(async () => (await page.locator("#status-mode").getAttribute("data-mode")) === "insert", "insert mode");
         await page.keyboard.type(marker);
-        assert(await page.locator("#status-dirty").isVisible(), "indicador de cambios no visible");
+        assert(await page.locator("#status-dirty").isVisible(), "change indicator not visible");
         await page.keyboard.press("Escape");
-        await waitFor(async () => (await page.locator("#status-mode").getAttribute("data-mode")) === "normal", "modo normal");
+        await waitFor(async () => (await page.locator("#status-mode").getAttribute("data-mode")) === "normal", "normal mode");
         await page.keyboard.press(":");
         await page.keyboard.type("w");
         await page.keyboard.press("Enter");
-        await waitFor(async () => (await readFile(join(vault, "index.md"), "utf8")).includes(marker), "guardado en disco");
-        await waitFor(async () => (await page.locator("#status-state").textContent()) === "Saved", "estado no es Saved tras :w");
-        assert(await page.locator("#status-dirty").isHidden(), "indicador de cambios sigue visible");
+        await waitFor(async () => (await readFile(join(vault, "index.md"), "utf8")).includes(marker), "saved to disk");
+        await waitFor(async () => (await page.locator("#status-state").textContent()) === "Saved", "state is not Saved after :w");
+        assert(await page.locator("#status-dirty").isHidden(), "change indicator still visible");
         await page.waitForTimeout(250);
         await page.keyboard.press(":");
         await page.keyboard.type("q!");
         await page.keyboard.press("Enter");
-        await waitFor(async () => (await page.locator("#status-mode").getAttribute("data-mode")) === "view", "vuelta a la vista");
+        await waitFor(async () => (await page.locator("#status-mode").getAttribute("data-mode")) === "view", "back to the view");
         await page.locator("#content h1").waitFor({ state: "visible" });
       });
 
-      await check("búsqueda en documento (/) y grep global (space + /)", async () => {
+      await check("in-document search (/) and global grep (space + /)", async () => {
         await gotoView(page, base, "index.md");
         await page.keyboard.press("/");
         await page.locator("#prompt").waitFor({ state: "visible" });
-        assert((await page.locator("#prompt-prefix").textContent()) === "/", "prefijo de búsqueda incorrecto");
+        assert((await page.locator("#prompt-prefix").textContent()) === "/", "wrong search prefix");
         await page.keyboard.type("tour");
-        assert((await page.locator("#prompt-input").inputValue()) === "tour", "input de búsqueda no recibió el texto");
+        assert((await page.locator("#prompt-input").inputValue()) === "tour", "search input did not receive the text");
         await page.keyboard.press("Enter");
         await page.keyboard.press("Escape");
-        await waitFor(async () => await page.locator("#prompt").isHidden(), "prompt no se cerró");
+        await waitFor(async () => await page.locator("#prompt").isHidden(), "prompt did not close");
 
         await page.keyboard.press("Space");
         await page.keyboard.press("/");
         await page.keyboard.type("MarkVi");
-        await waitFor(async () => (await page.locator(".grep-row").count()) > 0, "sin resultados de grep");
+        await waitFor(async () => (await page.locator(".grep-row").count()) > 0, "no grep results");
       });
 
-      await check("finder (space + f) abre archivo por nombre", async () => {
+      await check("finder (space + f) opens a file by name", async () => {
         await gotoView(page, base, "index.md");
         await page.keyboard.press("Space");
         await page.keyboard.press("f");
         const input = page.locator('input[placeholder="Find file…"]');
         await input.waitFor({ state: "visible" });
         await page.keyboard.type("wiki");
-        assert((await input.inputValue()) === "wiki", "finder no recibió el texto");
-        // El query va con debounce: sin esperar al resultado, Enter abriría la
-        // selección inicial en lugar de wiki-links.md.
+        assert((await input.inputValue()) === "wiki", "finder did not receive the text");
+        // The query is debounced: without waiting for the result, Enter would open
+        // the initial selection instead of wiki-links.md.
         await waitFor(
           async () => (await page.locator(".finder-result").allTextContents()).some((t) => t.includes("wiki-links.md")),
-          "finder no mostró wiki-links.md",
+          "finder did not show wiki-links.md",
         );
         await page.keyboard.press("Enter");
-        await waitFor(() => page.url().endsWith(VIEW("wiki-links.md")), "finder no abrió wiki-links.md");
+        await waitFor(() => page.url().endsWith(VIEW("wiki-links.md")), "finder did not open wiki-links.md");
         await page.locator("#content h1").waitFor({ state: "visible" });
-        await waitFor(async () => (await page.locator("#content h1").textContent()) === "Wiki links", "h1 tras finder incorrecto");
+        await waitFor(async () => (await page.locator("#content h1").textContent()) === "Wiki links", "wrong h1 after finder");
       });
 
-      await check("backlinks (space + b) sobre wiki-links.md", async () => {
+      await check("backlinks (space + b) on wiki-links.md", async () => {
         await gotoView(page, base, "wiki-links.md");
         await page.keyboard.press("Space");
         await page.keyboard.press("b");
-        await waitFor(async () => (await page.locator(".grep-row").count()) > 0, "sin backlinks");
+        await waitFor(async () => (await page.locator(".grep-row").count()) > 0, "no backlinks");
       });
 
-      await check("wiki links: enlaces renderizados y navegación por clic", async () => {
+      await check("wiki links: rendered links and click navigation", async () => {
         await gotoView(page, base, "index.md");
         const links = page.locator('#content a[href^="/view/"]');
-        assert((await links.count()) >= 5, "faltan enlaces wiki en index.md");
+        assert((await links.count()) >= 5, "missing wiki links in index.md");
         await page.locator('#content a[href="/view/wiki-links.md"]').first().click();
-        await waitFor(() => page.url().endsWith(VIEW("wiki-links.md")), "clic en wiki link no navegó");
+        await waitFor(() => page.url().endsWith(VIEW("wiki-links.md")), "click on wiki link did not navigate");
         await page.locator("#content h1").waitFor({ state: "visible" });
-        await waitFor(async () => (await page.locator("#content h1").textContent()) === "Wiki links", "h1 tras wiki link incorrecto");
+        await waitFor(async () => (await page.locator("#content h1").textContent()) === "Wiki links", "wrong h1 after wiki link");
       });
 
-      await check("tabs: multiples pestañas, selección y gt", async () => {
+      await check("tabs: multiple tabs, selection and gt", async () => {
         const tabs = page.locator("#tabs .tab-link");
-        assert((await tabs.count()) >= 2, "no se crearon varias pestañas");
-        assert((await page.locator('#tabs .tab-link[aria-selected="true"]').count()) === 1, "debe haber una pestaña activa");
+        assert((await tabs.count()) >= 2, "no multiple tabs created");
+        assert((await page.locator('#tabs .tab-link[aria-selected="true"]').count()) === 1, "there must be exactly one active tab");
         const before = page.url();
         await page.keyboard.press("g");
         await page.keyboard.press("t");
-        await waitFor(() => page.url() !== before, "gt no cambió de pestaña");
+        await waitFor(() => page.url() !== before, "gt did not change tabs");
       });
 
-      await check("preview del índice en /", async () => {
+      await check("index preview on /", async () => {
         await page.goto(`${base}/`);
         await page.waitForSelector("#content a[data-path]");
-        await page.keyboard.press("j"); // foco/selección del primer archivo -> preview
+        await page.keyboard.press("j"); // focus/selection of the first file -> preview
         await page.locator(".index-preview").waitFor({ state: "visible" });
-        await waitFor(async () => (await page.locator(".index-preview-body").textContent())?.length > 3, "preview sin contenido");
+        await waitFor(async () => (await page.locator(".index-preview-body").textContent())?.length > 3, "preview without content");
       });
 
-      await check("eventos externos: cambio en disco recarga la vista abierta", async () => {
+      await check("external events: change on disk reloads the open view", async () => {
         const marker = "E2E_EXTERNAL_CHANGE";
         await gotoView(page, base, "index.md");
         await appendFile(join(vault, "index.md"), `\n${marker}\n`);
         await waitFor(
           async () => (await page.locator("#content").textContent()).includes(marker),
-          "el navegador no recibió el cambio externo (SSE/watcher)",
+          "the browser did not receive the external change (SSE/watcher)",
           15000,
         );
       });
 
-      await check("sanitización: el Markdown no ejecuta scripts ni carga recursos externos", async () => {
+      await check("sanitization: Markdown does not execute scripts or load external resources", async () => {
         await writeFile(
           join(vault, "xss-audit.md"),
           '<script>window.__auditPwned = 1;</script>\n\n<img src="http://evil.example/x.png" onerror="window.__auditPwned2 = 1">\n\n# XSS\n',
@@ -306,34 +306,34 @@ async function main() {
         });
         try {
           await gotoView(probe, base, "xss-audit.md");
-          assert((await probe.evaluate(() => window.__auditPwned ?? null)) === null, "se ejecutó un script del Markdown");
-          assert((await probe.evaluate(() => window.__auditPwned2 ?? null)) === null, "se ejecutó el onerror de una imagen");
-          assert((await probe.locator("#content script").count()) === 0, "hay scripts inyectados en el contenido");
-          assert(external.length === 0, `peticiones externas: ${external.join(", ")}`);
+          assert((await probe.evaluate(() => window.__auditPwned ?? null)) === null, "a Markdown script executed");
+          assert((await probe.evaluate(() => window.__auditPwned2 ?? null)) === null, "an image onerror executed");
+          assert((await probe.locator("#content script").count()) === 0, "there are injected scripts in the content");
+          assert(external.length === 0, `external requests: ${external.join(", ")}`);
         } finally {
           await context.close();
         }
       });
 
-      await check("sin errores de página ni peticiones fallidas inesperadas", async () => {
+      await check("no page errors or unexpected failed requests", async () => {
         assert(errors.length === 0, errors.join(" | "));
       });
 
       await page.context().close();
     });
 
-    console.log("Configuración de tema:");
+    console.log("Theme configuration:");
     await withServer('theme = "dark"\n', async ({ base }) => {
       const errors = [];
       const page = await openPage(browser, errors);
-      await check("tema oscuro desde config.toml", async () => {
+      await check("dark theme from config.toml", async () => {
         await gotoView(page, base, "index.md");
-        assert((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "data-theme no es dark");
+        assert((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "data-theme is not dark");
         await page.reload();
         await page.waitForSelector("#content h1");
-        assert((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "tema dark no persiste tras refresh");
+        assert((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "dark theme does not persist after refresh");
       });
-      await check("bloques de código y tablas siguen el tema oscuro", async () => {
+      await check("code blocks and tables follow the dark theme", async () => {
         await gotoView(page, base, "markdown-basics.md");
         const code = await page.evaluate(() => {
           const style = getComputedStyle(document.querySelector("#content pre.code-block"));
@@ -342,15 +342,15 @@ async function main() {
             value.match(/\d+/g).slice(0, 3).reduce((sum, n) => sum + Number(n), 0),
           );
         });
-        assert(code[0] < 200 && code[1] > 500, `bloque de código claro en tema oscuro: ${code}`);
+        assert(code[0] < 200 && code[1] > 500, `light code block in dark theme: ${code}`);
         await gotoView(page, base, "index.md");
         const rule = await page.evaluate(() =>
           getComputedStyle(document.querySelector("#content thead")).borderTopColor,
         );
         const brightness = rule.match(/\d+/g).slice(0, 3).reduce((sum, n) => sum + Number(n), 0);
-        assert(brightness < 500, `borde de tabla demasiado claro: ${rule}`);
+        assert(brightness < 500, `table border too light: ${rule}`);
       });
-      await check("sin errores de página con tema oscuro", async () => {
+      await check("no page errors with dark theme", async () => {
         assert(errors.length === 0, errors.join(" | "));
       });
       await page.context().close();
@@ -360,9 +360,9 @@ async function main() {
   }
 
   const failed = results.filter((r) => !r.ok);
-  console.log(`\nResultado: ${results.length - failed.length}/${results.length} verificaciones OK`);
+  console.log(`\nResult: ${results.length - failed.length}/${results.length} checks OK`);
   if (failed.length) {
-    console.log("Fallos:");
+    console.log("Failures:");
     for (const f of failed) console.log(`  - ${f.name}: ${f.error}`);
     process.exitCode = 1;
   }

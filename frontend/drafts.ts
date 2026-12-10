@@ -1,13 +1,13 @@
-// Copia de seguridad de los borradores sin guardar en `localStorage`.
+// Backup of unsaved drafts in `localStorage`.
 //
-// Lo escrito en el editor solo vive en memoria hasta `:w`: si el navegador se cierra,
-// la pestaña se recarga o el sistema se reinicia, se pierde. Aquí se guarda una copia
-// (con retardo, para no escribir en cada pulsación) y, al volver a abrir el archivo,
-// se ofrece recuperarla.
+// What is written in the editor only lives in memory until `:w`: if the browser closes,
+// the tab reloads, or the system restarts, it is lost. Here a copy is saved
+// (debounced, so it is not written on every keystroke) and, when the file is reopened,
+// the user is offered to recover it.
 //
-// Varias ventanas comparten `localStorage`. Cada ventana firma sus copias con su
-// identificador y solo borra las suyas; una copia cuya ventana sigue abierta es un
-// borrador en curso, no uno que recuperar.
+// Several windows share `localStorage`. Each window signs its copies with its
+// identifier and only deletes its own; a copy whose window is still open is an
+// in-progress draft, not one to recover.
 
 export const DRAFT_PREFIX = "markvi:draft:";
 
@@ -16,11 +16,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface StoredDraft {
   text: string;
-  /** ETag del archivo en disco sobre el que se escribió; `null` si no se conocía. */
+  /** ETag of the on-disk file it was written over; `null` if unknown. */
   base: string | null;
-  /** Ventana que guardó la copia. */
+  /** Window that saved the copy. */
   owner: string;
-  /** Momento del último guardado (ms desde 1970). */
+  /** Time of the last save (ms since 1970). */
   at: number;
 }
 
@@ -28,7 +28,7 @@ export function serializeDraft(draft: StoredDraft): string {
   return JSON.stringify({ v: VERSION, ...draft });
 }
 
-/** El contenido de `localStorage` puede estar corrupto o ser de otra versión. */
+/** The `localStorage` content may be corrupt or from another version. */
 export function parseDraft(raw: string | null): StoredDraft | null {
   if (!raw) return null;
 
@@ -49,17 +49,17 @@ export function parseDraft(raw: string | null): StoredDraft | null {
 }
 
 export type Recovery =
-  /** No hay nada que hacer con la copia. */
+  /** Nothing to do with the copy. */
   | { kind: "none" }
-  /** La copia ya no sirve (el disco tiene lo mismo): se borra. */
+  /** The copy is no longer useful (the disk has the same content): it is deleted. */
   | { kind: "discard" }
-  /** Recuperar. `stale`: el archivo cambió en disco desde que se escribió la copia. */
+  /** Recover. `stale`: the file changed on disk since the copy was written. */
   | { kind: "restore"; text: string; stale: boolean; at: number };
 
 /**
- * Decide qué hacer con una copia al abrir un archivo con este contenido en disco.
- * `ownerAlive`: la ventana que la guardó sigue abierta, así que la copia es un
- * borrador en curso de esa ventana y no se toca.
+ * Decides what to do with a copy when opening a file with this disk content.
+ * `ownerAlive`: the window that saved it is still open, so the copy is an
+ * in-progress draft of that window and is left alone.
  */
 export function decideRecovery(
   draft: StoredDraft | null,
@@ -72,7 +72,7 @@ export function decideRecovery(
   return { kind: "restore", text: draft.text, stale, at: draft.at };
 }
 
-// --- Ventanas abiertas (Web Locks) ----------------------------------------------
+// --- Open windows (Web Locks) ----------------------------------------------------
 
 const WINDOW_LOCK = "markvi-window-";
 
@@ -81,16 +81,16 @@ export interface WindowLocks {
   query(): Promise<{ held?: { name?: string }[] }>;
 }
 
-/** Mantiene un candado mientras la ventana esté abierta: así las demás saben que vive. */
+/** Holds a lock while the window is open, so other windows know it is alive. */
 export function holdWindowLock(id: string, locks: WindowLocks | null | undefined) {
   if (!locks) return;
-  // La promesa nunca se resuelve: el navegador libera el candado al cerrar la página.
+  // The promise never resolves: the browser releases the lock when the page closes.
   locks.request(`${WINDOW_LOCK}${id}`, () => new Promise<void>(() => {})).catch(() => {});
 }
 
 /**
- * ¿Sigue abierta la ventana `id`? Sin Web Locks no se puede saber y se responde que
- * no: con una sola ventana abierta (lo habitual) es lo correcto.
+ * Is window `id` still open? Without Web Locks it cannot be known, so the answer is
+ * no: with a single open window (the usual case) that is correct.
  */
 export async function isWindowAlive(id: string, locks: WindowLocks | null | undefined) {
   if (!locks) return false;
@@ -102,7 +102,7 @@ export async function isWindowAlive(id: string, locks: WindowLocks | null | unde
   }
 }
 
-// --- Almacén ----------------------------------------------------------------------
+// --- Storage ----------------------------------------------------------------------
 
 export interface DraftStorage {
   getItem(key: string): string | null;
@@ -115,15 +115,15 @@ export interface DraftStorage {
 export type DraftProblem = "too-large" | "quota";
 
 export interface DraftStoreOptions {
-  /** Identificador de esta ventana. */
+  /** Identifier of this window. */
   owner: string;
-  /** Espera tras la última pulsación antes de escribir. */
+  /** Wait after the last keystroke before writing. */
   debounceMs?: number;
-  /** Más largo que esto no se copia (el límite de `localStorage` es ~5 M de caracteres). */
+  /** Anything longer than this is not copied (`localStorage`'s limit is ~5 M characters). */
   maxChars?: number;
-  /** Las copias más antiguas se borran al arrancar. */
+  /** Older copies are deleted on startup. */
   ttlMs?: number;
-  /** Una copia no se puede guardar: avisar al usuario de que no está protegido. */
+  /** A copy cannot be saved: warn the user that it is unprotected. */
   onProblem?: (problem: DraftProblem, path: string) => void;
   now?: () => number;
   setTimer?: (callback: () => void, ms: number) => unknown;
@@ -131,16 +131,16 @@ export interface DraftStoreOptions {
 }
 
 export interface DraftStore {
-  /** Pide guardar la copia de `path`; se escribe tras `debounceMs` sin nuevos cambios. */
+  /** Requests saving the copy of `path`; it is written after `debounceMs` without new changes. */
   save(path: string, text: string, base: string | null): void;
-  /** Escribe ya todo lo pendiente (al ocultar o cerrar la página). */
+  /** Writes everything pending now (when hiding or closing the page). */
   flush(): void;
-  /** Borra la copia si es de esta ventana. Las de otras ventanas no se tocan. */
+  /** Deletes the copy if it belongs to this window. Other windows' copies are left alone. */
   clear(path: string): void;
-  /** Borra la copia de `path` sea de quien sea. */
+  /** Deletes the copy of `path`, whoever owns it. */
   remove(path: string): void;
   load(path: string): StoredDraft | null;
-  /** Borra copias caducadas o ilegibles. */
+  /** Deletes expired or unreadable copies. */
   sweep(): void;
 }
 
@@ -161,9 +161,9 @@ export function createDraftStore(
 
   const pending = new Map<string, { text: string; base: string | null }>();
   const timers = new Map<string, unknown>();
-  /** Copias de esta ventana, escritas o pendientes. */
+  /** Copies of this window, written or pending. */
   const owned = new Set<string>();
-  /** Última copia escrita, para no repetir escrituras idénticas. */
+  /** Last written copy, to avoid repeating identical writes. */
   const written = new Map<string, { text: string; base: string | null }>();
   const warned = new Set<string>();
 
@@ -184,7 +184,7 @@ export function createDraftStore(
     try {
       storage.setItem(keyOf(path), value);
     } catch {
-      // Cuota llena: se liberan las copias caducadas y se reintenta una vez.
+      // Quota full: expired copies are freed and it retries once.
       sweep();
       try {
         storage.setItem(keyOf(path), value);
@@ -220,7 +220,7 @@ export function createDraftStore(
       try {
         storage.removeItem(key);
       } catch {
-        // Sin almacenamiento utilizable no hay nada que limpiar.
+        // Without usable storage there is nothing to clean up.
       }
     }
   }
@@ -236,7 +236,7 @@ export function createDraftStore(
     try {
       storage?.removeItem(keyOf(path));
     } catch {
-      // Ya no se puede escribir: la copia caducará sola.
+      // Writing is no longer possible: the copy will expire on its own.
     }
   }
 
@@ -244,7 +244,7 @@ export function createDraftStore(
     save(path, text, base) {
       if (!storage) return;
       if (text.length > maxChars) {
-        // Una copia vieja de este archivo sería engañosa: es de un texto anterior.
+        // An old copy of this file would be misleading: it belongs to earlier text.
         if (owned.has(path)) drop(path);
         problem("too-large", path);
         return;

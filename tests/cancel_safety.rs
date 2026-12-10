@@ -1,4 +1,4 @@
-//! Mover y borrar siguen hasta el final aunque el cliente corte la petición.
+//! Moving and deleting run to completion even when the client cuts the request.
 use axum::{
     body::Body,
     extract::State,
@@ -22,7 +22,7 @@ fn setup(name: &str) -> (PathBuf, AppState, FileWatcher) {
     (root, state, watcher)
 }
 
-/// Retiene el candado de `file` hasta que se envíe por el canal devuelto.
+/// Holds the lock on `file` until released via the returned channel.
 async fn hold_lock(state: &AppState, file: PathBuf) -> tokio::sync::oneshot::Sender<()> {
     let (release, wait) = tokio::sync::oneshot::channel::<()>();
     let locks = state.locks.clone();
@@ -38,26 +38,26 @@ async fn hold_lock(state: &AppState, file: PathBuf) -> tokio::sync::oneshot::Sen
 }
 
 #[tokio::test]
-async fn move_post_cancelado_se_completa() {
+async fn cancelled_move_post_completes() {
     let (root, state, _watcher) = setup("cancel-move");
     let release = hold_lock(&state, root.join("a.md")).await;
     let req = Request::builder()
         .method(Method::POST)
         .uri("/api/move")
-        .body(Body::from(r#"{"from":"a.md","to":"nuevo/b.md"}"#))
+        .body(Body::from(r#"{"from":"a.md","to":"new/b.md"}"#))
         .unwrap();
-    // El cliente corta mientras el movimiento espera el candado.
+    // The client cuts off while the move waits for the lock.
     let cut = tokio::time::timeout(Duration::from_millis(100), api::move_post(State(state), req)).await;
-    assert!(cut.is_err(), "debía seguir esperando el candado");
+    assert!(cut.is_err(), "should still be waiting for the lock");
     let _ = release.send(());
     tokio::time::sleep(Duration::from_millis(300)).await;
-    assert!(!root.join("a.md").exists(), "el origen debía moverse");
-    assert!(root.join("nuevo/b.md").exists(), "el destino debía existir");
+    assert!(!root.join("a.md").exists(), "the source should have moved");
+    assert!(root.join("new/b.md").exists(), "the destination should exist");
     let _ = std::fs::remove_dir_all(&root);
 }
 
 #[tokio::test]
-async fn file_delete_cancelado_se_completa() {
+async fn cancelled_file_delete_completes() {
     let (root, state, _watcher) = setup("cancel-delete");
     let release = hold_lock(&state, root.join("a.md")).await;
     let req = Request::builder()
@@ -66,9 +66,9 @@ async fn file_delete_cancelado_se_completa() {
         .body(Body::empty())
         .unwrap();
     let cut = tokio::time::timeout(Duration::from_millis(100), api::file_delete(State(state), req)).await;
-    assert!(cut.is_err(), "debía seguir esperando el candado");
+    assert!(cut.is_err(), "should still be waiting for the lock");
     let _ = release.send(());
     tokio::time::sleep(Duration::from_millis(300)).await;
-    assert!(!root.join("a.md").exists(), "el borrado debía completarse");
+    assert!(!root.join("a.md").exists(), "the deletion should have completed");
     let _ = std::fs::remove_dir_all(&root);
 }

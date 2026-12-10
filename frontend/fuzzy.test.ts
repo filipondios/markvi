@@ -2,28 +2,28 @@ import { describe, expect, test } from "bun:test";
 import { fuzzyMatch, fuzzySearch, fuzzySearchItems } from "./fuzzy.ts";
 
 describe("fuzzyMatch", () => {
-  test("sin consulta coincide con cualquier ruta", () => {
-    expect(fuzzyMatch("", "notas/otra.md")).toEqual({ score: 0, positions: [] });
+  test("with no query matches any path", () => {
+    expect(fuzzyMatch("", "notes/other.md")).toEqual({ score: 0, positions: [] });
   });
 
-  test("devuelve null si la consulta no es una subsecuencia", () => {
-    expect(fuzzyMatch("xyz", "notas/otra.md")).toBeNull();
-    expect(fuzzyMatch("demasiado larga", "corta.md")).toBeNull();
+  test("returns null if the query is not a subsequence", () => {
+    expect(fuzzyMatch("xyz", "notes/other.md")).toBeNull();
+    expect(fuzzyMatch("far too long", "short.md")).toBeNull();
   });
 
-  test("encuentra subsecuencias y devuelve sus posiciones", () => {
+  test("finds subsequences and returns their positions", () => {
     const match = fuzzyMatch("fnd", "public/finder.ts");
     expect(match).not.toBeNull();
     expect(match!.positions).toEqual([7, 9, 10]);
   });
 
-  test("ignora mayúsculas salvo smart case", () => {
+  test("ignores case except smart case", () => {
     expect(fuzzyMatch("todo", "TODO.md")?.positions).toEqual([0, 1, 2, 3]);
     expect(fuzzyMatch("TODO", "TODO.md")).not.toBeNull();
     expect(fuzzyMatch("ToDo", "TODO.md")).toBeNull();
   });
 
-  test("premia las coincidencias contiguas y al inicio de palabra", () => {
+  test("rewards contiguous matches and matches at the start of a word", () => {
     const contiguous = fuzzyMatch("abc", "abc.md")!.score;
     const separated = fuzzyMatch("abc", "a-b-c.md")!.score;
     const scattered = fuzzyMatch("abc", "xaxbxc.md")!.score;
@@ -32,59 +32,59 @@ describe("fuzzyMatch", () => {
     expect(separated).toBeGreaterThan(scattered);
   });
 
-  test("premia el nombre del archivo frente a una coincidencia dispersa", () => {
-    const near = fuzzyMatch("otra", "notas/otra.md")!.score;
-    const far = fuzzyMatch("otra", "xotxrxa.md")!.score;
+  test("rewards the file name over a scattered match", () => {
+    const near = fuzzyMatch("other", "notes/other.md")!.score;
+    const far = fuzzyMatch("other", "xoxtxhxexr.md")!.score;
     expect(near).toBeGreaterThan(far);
   });
 });
 
 describe("fuzzySearch", () => {
-  test("sin consulta conserva el orden recibido", () => {
+  test("with no query keeps the received order", () => {
     expect(fuzzySearch("", ["b.md", "a.md"]).map((result) => result.path)).toEqual([
       "b.md",
       "a.md",
     ]);
   });
 
-  test("varias palabras se combinan con AND", () => {
-    const files = ["notas/otra.md", "notas/uno.md", "otra.md"];
-    expect(fuzzySearch("notas otra", files).map((result) => result.path)).toEqual([
-      "notas/otra.md",
+  test("multiple words are combined with AND", () => {
+    const files = ["notes/other.md", "notes/one.md", "other.md"];
+    expect(fuzzySearch("notes other", files).map((result) => result.path)).toEqual([
+      "notes/other.md",
     ]);
     expect(fuzzySearch("   ", files)).toHaveLength(3);
   });
 
-  test("une y ordena las posiciones de todos los términos", () => {
-    const [result] = fuzzySearch("no otra", ["notas/otra.md"]);
-    expect(result!.positions).toEqual([0, 1, 6, 7, 8, 9]);
+  test("merges and sorts the positions of all terms", () => {
+    const [result] = fuzzySearch("no other", ["notes/other.md"]);
+    expect(result!.positions).toEqual([0, 1, 6, 7, 8, 9, 10]);
   });
 
-  test("filtra, ordena por puntuación y conserva el path original", () => {
-    const results = fuzzySearch("todo", ["example/TODO.md", "notas/otra.md", "README.md"]);
+  test("filters, sorts by score and keeps the original path", () => {
+    const results = fuzzySearch("todo", ["example/TODO.md", "notes/other.md", "README.md"]);
     expect(results.map((result) => result.path)).toEqual(["example/TODO.md"]);
     expect(results[0]!.positions).toEqual([8, 9, 10, 11]);
   });
 
-  test("desempata por ruta cuando la puntuación es igual", () => {
+  test("breaks ties by path when the score is equal", () => {
     const results = fuzzySearch("md", ["b.md", "a.md"]);
     expect(results.map((result) => result.path)).toEqual(["a.md", "b.md"]);
   });
 });
 
 describe("fuzzySearchItems", () => {
-  test("busca sobre un texto propio y devuelve el elemento original", () => {
+  test("searches over custom text and returns the original item", () => {
     const items = [
-      { title: "Introducción", line: 1 },
-      { title: "Instalación", line: 10 },
-      { title: "Uso", line: 20 },
+      { title: "Introduction", line: 1 },
+      { title: "Installation", line: 10 },
+      { title: "Usage", line: 20 },
     ];
     const results = fuzzySearchItems("inst", items, (item) => item.title);
     expect(results.map((result) => result.item.line)).toEqual([10]);
     expect(results[0]!.positions).toEqual([0, 1, 2, 3]);
   });
 
-  test("sin consulta conserva el orden y no resalta nada", () => {
+  test("with no query keeps the order and highlights nothing", () => {
     const items = ["b", "a"];
     expect(fuzzySearchItems("", items, (item) => item)).toEqual([
       { item: "b", score: 0, positions: [] },

@@ -1,4 +1,4 @@
-//! Integración de search/backlinks sobre copias temporales (sin tocar `example/`).
+//! Search/backlinks integration on temporary copies (without touching `example/`).
 use markvi_server::search::{self, ScanOptions};
 use std::{
     fs::File,
@@ -44,23 +44,23 @@ impl Drop for Temp {
 #[tokio::test]
 async fn search_markdown_limits_and_exclusions() {
     let temp = Temp::new();
-    temp.write("a.md", "aguja\n");
-    temp.write("grande.md", &format!("{} aguja", "x".repeat(2000)));
-    temp.write("sub/b.md", "otra aguja\n");
-    temp.write("c.txt", "aguja\n");
-    temp.write(".git/x.md", "aguja\n");
-    temp.write("node_modules/x.md", "aguja\n");
+    temp.write("a.md", "needle\n");
+    temp.write("large.md", &format!("{} needle", "x".repeat(2000)));
+    temp.write("sub/b.md", "another needle\n");
+    temp.write("c.txt", "needle\n");
+    temp.write(".git/x.md", "needle\n");
+    temp.write("node_modules/x.md", "needle\n");
 
-    let all = search::search_markdown(temp.path(), "aguja", ScanOptions::default()).await;
+    let all = search::search_markdown(temp.path(), "needle", ScanOptions::default()).await;
     let paths: Vec<_> = all.results.iter().map(|hit| hit.path.as_str()).collect();
-    assert_eq!(paths, vec!["a.md", "grande.md", "sub/b.md"]);
+    assert_eq!(paths, vec!["a.md", "large.md", "sub/b.md"]);
     assert!(!all.truncated);
 
     let options = ScanOptions {
         max_file_bytes: 1000,
         ..ScanOptions::default()
     };
-    let small = search::search_markdown(temp.path(), "aguja", options).await;
+    let small = search::search_markdown(temp.path(), "needle", options).await;
     let paths: Vec<_> = small.results.iter().map(|hit| hit.path.as_str()).collect();
     assert_eq!(paths, vec!["a.md", "sub/b.md"]);
 
@@ -68,7 +68,7 @@ async fn search_markdown_limits_and_exclusions() {
         limit: 1,
         ..ScanOptions::default()
     };
-    let capped = search::search_markdown(temp.path(), "aguja", options).await;
+    let capped = search::search_markdown(temp.path(), "needle", options).await;
     assert_eq!(capped.results.len(), 1);
     assert!(capped.truncated);
 
@@ -107,7 +107,7 @@ async fn search_memory_skips_huge_files_and_stops_reading_after_limit() {
     assert_eq!(
         reads.load(Ordering::SeqCst),
         1,
-        "el archivo de 300 MB no debe leerse"
+        "the 300 MB file must not be read"
     );
 
     let reads = std::sync::Arc::new(AtomicUsize::new(0));
@@ -133,37 +133,37 @@ async fn search_memory_skips_huge_files_and_stops_reading_after_limit() {
     assert_eq!(
         reads.load(Ordering::SeqCst),
         1,
-        "el límite debe detener el consumo del stream"
+        "the limit must stop stream consumption"
     );
 }
 
 #[tokio::test]
 async fn backlinks_ignore_fences_and_deduplicate() {
     let temp = Temp::new();
-    temp.write("inicio.md", "# Inicio\n");
+    temp.write("home.md", "# Home\n");
     temp.write(
-        "notas/uno.md",
-        "ver [[inicio]] y [otra vez](../inicio.md)\n",
+        "notes/one.md",
+        "see [[home]] and [again](../home.md)\n",
     );
     temp.write(
-        "notas/dos.md",
-        "```\n[[inicio]]\n```\n[texto](../inicio.md)\n",
+        "notes/two.md",
+        "```\n[[home]]\n```\n[text](../home.md)\n",
     );
-    temp.write("tres.md", "[[Inicio]]\n");
+    temp.write("three.md", "[[Home]]\n");
 
-    let results = search::search_backlinks(temp.path(), "inicio.md", ScanOptions::default()).await;
+    let results = search::search_backlinks(temp.path(), "home.md", ScanOptions::default()).await;
     let paths: Vec<_> = results
         .results
         .iter()
         .map(|hit| hit.path.as_str())
         .collect();
-    // El listado TS pone primero los archivos de la raíz y luego las subcarpetas.
-    assert_eq!(paths, vec!["tres.md", "notas/dos.md", "notas/uno.md"]);
+    // The TS listing puts root files first, then subfolders.
+    assert_eq!(paths, vec!["three.md", "notes/one.md", "notes/two.md"]);
     assert!(!results.truncated);
-    let uno = results
+    let one = results
         .results
         .iter()
-        .find(|hit| hit.path == "notas/uno.md")
+        .find(|hit| hit.path == "notes/one.md")
         .unwrap();
-    assert_eq!(uno.matches.len(), 2);
+    assert_eq!(one.matches.len(), 2);
 }

@@ -1,5 +1,5 @@
-// Mapa entre las líneas del Markdown y los bloques renderizados. Se separa del
-// DOM para poder probar el cálculo sin navegador.
+// Map between the Markdown lines and the rendered blocks. It is separated from the
+// DOM so the calculation can be tested without a browser.
 
 export interface SourceLineRange {
   line: number;
@@ -20,7 +20,7 @@ export interface LineToken {
   items?: LineToken[];
 }
 
-/** Posición inicial de cada línea (índice 0 = línea 1). */
+/** Starting position of each line (index 0 = line 1). */
 export function lineStarts(source: string): number[] {
   const starts = [0];
   for (let index = 0; index < source.length; index++) {
@@ -46,32 +46,32 @@ export function lineStartOffset(starts: readonly number[], line: number): number
 }
 
 /**
- * Añade `line` y `endLine` a los tokens de marked, en orden de documento.
+ * Adds `line` and `endLine` to the marked tokens, in document order.
  *
- * `skip` son los caracteres iniciales de `source` que el lexer no vio (el front
- * matter): la búsqueda empieza después. Sin él, un bloque cuyo texto coincide con
- * una línea del YAML se localizaría dentro del front matter.
+ * `skip` is the leading characters of `source` that the lexer did not see (the front
+ * matter): the search starts after them. Without it, a block whose text matches
+ * a YAML line would be located inside the front matter.
  */
 export function annotateTokenLines(
   tokens: readonly LineToken[],
   source: string,
   skip = 0,
 ): void {
-  // marked normaliza los finales de línea en `raw`; se busca sobre una copia
-  // normalizada para que CRLF no desplace las líneas.
+  // marked normalizes line endings in `raw`; the search is done on a normalized
+  // copy so that CRLF does not shift the lines.
   const flat = source.replace(/\r\n?/g, "\n");
   const starts = lineStarts(flat);
-  // `skip` se mide en el texto original: se pasa a coordenadas del normalizado.
+  // `skip` is measured in the original text: it is converted to normalized coordinates.
   let cursor = skip > 0 ? source.slice(0, skip).replace(/\r\n?/g, "\n").length : 0;
 
   for (const token of tokens) {
-    // marked-footnote antepone un token `footnotes` cuyo `raw` («Footnotes») no
-    // existe en el texto: no es un bloque del documento y no debe mover el cursor.
+    // marked-footnote prepends a `footnotes` token whose `raw` ("Footnotes") does
+    // not exist in the text: it is not a document block and must not move the cursor.
     if (token.type === "footnotes") continue;
 
     const found = flat.indexOf(token.raw, cursor);
-    // Un `raw` que no está en el texto tampoco avanza el cursor: inventar su
-    // longitud desplazaría todos los bloques siguientes.
+    // A `raw` that is not in the text does not advance the cursor either: inventing its
+    // length would shift all the following blocks.
     if (found < 0) {
       setRange(token, cursor, starts);
       continue;
@@ -120,9 +120,9 @@ function setRange(token: LineToken, start: number, starts: readonly number[]): v
 }
 
 /**
- * Quita el front matter YAML inicial (`---` … `---` o `...`). Devuelve el texto
- * íntegro cuando no hay delimitador de apertura o falta el de cierre: entonces
- * el `---` inicial es simplemente una línea horizontal.
+ * Removes the leading YAML front matter (`---` … `---` or `...`). Returns the whole
+ * text when there is no opening delimiter or the closing one is missing: then
+ * the leading `---` is simply a horizontal rule.
  */
 export function splitFrontMatter(source: string): string {
   const open = /^---[ \t]*\r?\n/.exec(source);
@@ -133,8 +133,8 @@ export function splitFrontMatter(source: string): string {
 }
 
 /**
- * Índice del último bloque cuyo inicio queda por encima de `y`. Los bloques
- * anidados van después de su contenedor, así que el más específico gana.
+ * Index of the last block whose start is above `y`. Nested blocks
+ * come after their container, so the most specific one wins.
  */
 export function pickBlockIndex(blocks: readonly BlockBox[], y: number): number {
   if (blocks.length === 0) return -1;
@@ -146,7 +146,7 @@ export function pickBlockIndex(blocks: readonly BlockBox[], y: number): number {
   return index;
 }
 
-/** Interpola la línea dentro de un bloque largo según la altura recorrida. */
+/** Interpolates the line within a long block according to the height traveled. */
 export function interpolateLine(block: BlockBox, y: number): number {
   const height = block.bottom - block.top;
   const fraction = height > 0 ? Math.min(1, Math.max(0, (y - block.top) / height)) : 0;
@@ -159,7 +159,7 @@ export function sourceLineAt(blocks: readonly BlockBox[], y: number): number | u
   return block ? interpolateLine(block, y) : undefined;
 }
 
-/** Mueve gradualmente la referencia hacia el borde inferior al agotarse el scroll. */
+/** Gradually moves the reference toward the bottom edge as the scroll runs out. */
 export function readingReferenceY(
   reference: number,
   viewportBottom: number,
@@ -173,7 +173,7 @@ export function readingReferenceY(
   return reference + transition * progress;
 }
 
-/** Cursor de lectura sincronizado con scroll, con inicio y final progresivos. */
+/** Reading cursor synchronized with the scroll, with progressive start and end. */
 export function readingBlockIndex(
   blocks: readonly BlockBox[],
   y: number,
@@ -183,8 +183,8 @@ export function readingBlockIndex(
 ): number {
   if (blocks.length === 0) return -1;
   if (maxScroll <= 1) return pickBlockIndex(blocks, y);
-  // En los topes el cursor se fuerza a los extremos: la línea de referencia
-  // (30 %) nunca alcanzaría los bloques de arriba/abajo.
+  // At the limits the cursor is forced to the ends: the reference line
+  // (30 %) would never reach the top/bottom blocks.
   if (scrollTop <= 1) return 0;
   if (maxScroll - scrollTop <= 1) return blocks.length - 1;
   const readingY = viewportBottom === undefined

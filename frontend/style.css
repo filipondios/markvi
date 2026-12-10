@@ -34,7 +34,7 @@ a:hover {
   text-decoration: underline;
 }
 
-/* Enlaces [[wiki]]: subrayado punteado; los rotos, discontinuos y con otro color. */
+/* [[wiki]] links: dotted underline; broken ones, dashed and in another color. */
 a.wikilink {
   text-decoration: underline dotted;
   text-decoration-thickness: 1px;
@@ -59,7 +59,7 @@ a.wikilink.missing {
   outline-offset: 2px;
 }
 
-/* Barra superior: marca mínima y pestañas estilo bufferline. */
+/* Top bar: minimal brand and bufferline-style tabs. */
 #bar {
   position: sticky;
   top: 0;
@@ -207,8 +207,8 @@ a.wikilink.missing {
   margin-top: 0;
 }
 
-/* Un único marcador flotante en el margen del contenido, independiente de la
-   sangría del bloque (listas, citas y casillas). En móvil queda el fondo tenue. */
+/* A single floating marker in the content margin, independent of the block's
+   indentation (lists, quotes and checkboxes). On mobile the faint background remains. */
 .reading-marker {
   position: fixed;
   top: 0;
@@ -250,7 +250,7 @@ a.wikilink.missing {
   color: var(--error);
 }
 
-/* Pantalla de índice: archivos agrupados por carpeta y recientes. */
+/* Index screen: files grouped by folder and recent. */
 .index {
   font-family: var(--font-mono);
   font-size: 0.9rem;
@@ -278,9 +278,9 @@ a.wikilink.missing {
   text-align: center;
 }
 
-/* Vista previa del documento seleccionado: cuadrado fijo en la esquina
-   inferior derecha, con el mismo render de markdown que la vista principal.
-   Es solo un vistazo: sin barra de desplazamiento. */
+/* Preview of the selected document: fixed square in the bottom-right corner,
+   with the same markdown render as the main view. It is just a glance:
+   without a scrollbar. */
 .index-preview {
   position: fixed;
   right: 1rem;
@@ -346,7 +346,7 @@ a.wikilink.missing {
   text-decoration: none;
 }
 
-/* Foco de navegación (j/k) y ruta de la carpeta en gris. */
+/* Navigation focus (j/k) and the folder path in gray. */
 .files a.focused {
   background: var(--surface-sunken);
   outline: 1px solid var(--border-strong);
@@ -356,7 +356,7 @@ a.wikilink.missing {
   color: var(--faint);
 }
 
-/* Barra del filtro difuso (/). */
+/* Fuzzy filter bar (/). */
 .index-filter {
   display: flex;
   gap: 0.5rem;
@@ -385,7 +385,7 @@ a.wikilink.missing {
   outline: 1px solid var(--border-strong);
 }
 
-/* Estados de carga, error y conflicto. */
+/* Loading, error and conflict states. */
 .state {
   max-width: 32rem;
   margin: 3rem auto;
@@ -425,7 +425,7 @@ a.wikilink.missing {
   filter: brightness(1.05);
 }
 
-/* Barra de estado estilo lualine. */
+/* lualine-style status bar. */
 #status {
   position: fixed;
   inset: auto 0 0;
@@ -598,7 +598,7 @@ a.wikilink.missing {
   border-color: var(--accent);
 }
 
-/* Línea de comando de la vista (`/`, `?`, `:`), encima de la barra inferior. */
+/* View command line (`/`, `?`, `:`), above the bottom bar. */
 #prompt {
   position: fixed;
   inset: auto 0 var(--status-height, 1.9rem);
@@ -637,7 +637,7 @@ a.wikilink.missing {
   font: inherit;
 }
 
-/* Pistas de enlaces (`f`): etiquetas flotantes sobre los enlaces visibles. */
+/* Link hints (`f`): floating labels over visible links. */
 .hint-layer {
   position: fixed;
   inset: 0;
@@ -662,7 +662,7 @@ a.wikilink.missing {
   display: none;
 }
 
-/* Which-key: continuaciones de la tecla líder. */
+/* Which-key: leader key continuations. */
 .which-key {
   position: fixed;
   left: 0.75rem;
@@ -704,7 +704,7 @@ a.wikilink.missing {
   color: var(--muted);
 }
 
-/* Resaltado de búsqueda sin tocar el DOM (CSS Custom Highlight API). */
+/* Search highlight without touching the DOM (CSS Custom Highlight API). */
 ::highlight(markvi-search) {
   background-color: color-mix(in srgb, var(--warn) 35%, transparent);
   color: inherit;
@@ -715,7 +715,7 @@ a.wikilink.missing {
   color: var(--bg);
 }
 
-/* La línea `:` y las búsquedas `/` `?` usan el mismo lenguaje que la barra. */
+/* The `:` line and the `/` `?` searches use the same language as the bar. */
 .cm-vim-panel {
   padding: 0.2rem 0.75rem;
   background: var(--surface-raised);
@@ -743,7 +743,7 @@ a.wikilink.missing {
   color: var(--warn);
 }
 
-/* La grabación de macros se muestra en la barra inferior. */
+/* Macro recording is shown in the bottom bar. */
 .cm-vim-panel:has(span.cm-vim-message) {
   display: none;
 }
@@ -760,7 +760,7 @@ a.wikilink.missing {
   overflow-wrap: normal;
 }
 
-/* Selector modal (buscador y TOC). */
+/* Modal selector (finder and TOC). */
 body.finder-open {
   overflow: hidden;
 }
@@ -881,7 +881,7 @@ body.finder-open {
   font-weight: 500;
 }
 
-/* Fila «crear archivo» del buscador. */
+/* "Create file" row of the finder. */
 .finder-create {
   flex: 0 0 auto;
   margin-right: 0.5rem;
@@ -894,7 +894,7 @@ body.finder-open {
   border-radius: 4px;
 }
 
-/* Resultados de la búsqueda de texto. */
+/* Text search results. */
 .grep-row {
   display: flex;
   flex-direction: column;
@@ -927,7 +927,7 @@ body.finder-open {
   background: none;
 }
 
-/* Filas del índice del documento (TOC). */
+/* Document index rows (TOC). */
 .toc-row {
   display: flex;
   flex: 1;
@@ -1006,7 +1006,7 @@ body.finder-open {
   font-size: 0.72rem;
 }
 
-/* Markdown renderizado: se mantiene igual, con su propia tipografía. */
+/* Rendered Markdown: stays the same, with its own typography. */
 h1,
 h2,
 h3,
@@ -1067,7 +1067,7 @@ li.task input[type="checkbox"] {
   vertical-align: middle;
 }
 
-/* Casillas activas de la vista (en el preview del buscador siguen deshabilitadas). */
+/* Active view checkboxes (in the finder preview they remain disabled). */
 li.task input[type="checkbox"]:not(:disabled) {
   cursor: pointer;
 }
@@ -1082,7 +1082,7 @@ blockquote > :last-child {
   margin-bottom: 0;
 }
 
-/* Alertas de GitHub (> [!NOTE], TIP, IMPORTANT, WARNING, CAUTION). */
+/* GitHub alerts (> [!NOTE], TIP, IMPORTANT, WARNING, CAUTION). */
 blockquote.alert {
   padding: 0.5em 1em;
   color: var(--fg);
@@ -1112,7 +1112,7 @@ blockquote.alert-caution {
   border-left-color: var(--error);
 }
 
-/* Notas al pie. */
+/* Footnotes. */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1150,7 +1150,7 @@ video {
   max-width: 100%;
 }
 
-/* Recurso de otro sitio que no se cargó (ver `remoteimages`): queda su texto alternativo. */
+/* Resource from another site that did not load (see `remoteimages`): its alt text remains. */
 .remote-blocked {
   display: inline-block;
   padding: 0.05rem 0.45rem;
@@ -1319,7 +1319,7 @@ pre code {
 
 
 /* -------------------------------------------------------------------------
-   Markvi editorial: superficies planas, geometría ortogonal y lectura serena.
+   Markvi editorial: flat surfaces, orthogonal geometry and serene reading.
    ------------------------------------------------------------------------- */
 :root {
   color-scheme: light dark;
@@ -1342,7 +1342,7 @@ pre code {
   --warn: #9a6700;
   --ok: #116329;
 
-  /* Modos Vim */
+  /* Vim modes */
   --mode-normal: #0969da;
   --mode-insert: #116329;
   --mode-visual: #8250df;
@@ -1350,11 +1350,11 @@ pre code {
   --mode-view: #59636e;
   --mode-index: #59636e;
 
-  /* Tipografía del chrome; el Markdown y el código no la usan. */
+  /* Chrome typography; Markdown and code do not use it. */
   --font-mono: "Obel Mono", ui-monospace, "Cascadia Code", "Roboto Mono", monospace;
   --font-reading: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
 
-  /* Código */
+  /* Code */
   --hl-keyword: #cf222e;
   --hl-string: #0a3069;
   --hl-number: #0550ae;
@@ -1373,7 +1373,7 @@ pre code {
   color-scheme: light;
 }
 
-/* Nada de píldoras: el lenguaje visual usa ángulos rectos de forma consistente. */
+/* No pills: the visual language uses right angles consistently. */
 *,
 *::before,
 *::after {

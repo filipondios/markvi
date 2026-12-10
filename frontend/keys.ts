@@ -1,25 +1,25 @@
-// Tecla líder con secuencias: se pulsa la líder (`espacio`), después una o
-// varias teclas. Cada acción se identifica por su secuencia, p. ej. `["f"]`
-// para `espacio + f` o `["g", "t"]` para `espacio + g + t`.
+// Leader key with sequences: press the leader (`space`), then one or
+// more keys. Each action is identified by its sequence, e.g. `["f"]`
+// for `space + f` or `["g", "t"]` for `space + g + t`.
 
 export interface LeaderAction {
-  /** Teclas que siguen a la líder. */
+  /** Keys that follow the leader. */
   keys: readonly string[];
-  /** Texto para el panel which-key. */
+  /** Text for the which-key panel. */
   label?: string;
   run: () => void;
 }
 
 export interface LeaderOptions {
-  /** Milisegundos antes de olvidar la secuencia pendiente. `0` la desactiva. */
+  /** Milliseconds before forgetting the pending sequence. `0` disables it. */
   timeout?: number;
-  /** Se llama al cancelar la secuencia (timeout, fallo o acción ejecutada). */
+  /** Called when the sequence is cancelled (timeout, miss, or executed action). */
   onCancel?: () => void;
 }
 
 export type LeaderFeedResult = "pending" | "handled" | "miss" | "ignored";
 
-/** Teclas modificadoras solas no deben cancelar una secuencia líder. */
+/** Modifier keys alone must not cancel a leader sequence. */
 export function isModifierKey(key: string) {
   return [
     "Shift",
@@ -39,13 +39,13 @@ export function isModifierKey(key: string) {
 
 export interface Leader {
   readonly active: boolean;
-  /** Secuencia pendiente, sin la tecla líder. */
+  /** Pending sequence, without the leader key. */
   readonly pending: readonly string[];
   start(): void;
   cancel(): void;
-  /** Procesa una tecla pulsada mientras la líder está activa. */
+  /** Processes a pressed key while the leader is active. */
   feed(key: string): LeaderFeedResult;
-  /** Acciones que continúan la secuencia pendiente. */
+  /** Actions that continue the pending sequence. */
   available(): readonly LeaderAction[];
 }
 

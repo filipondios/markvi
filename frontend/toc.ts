@@ -1,6 +1,6 @@
-// Extracción de encabezados para el índice del documento. Se apoya en el lexer
-// de marked y en el mapa de líneas de `lines.ts`, así que ignora los `#` que
-// están dentro de bloques de código e incluye los encabezados setext.
+// Heading extraction for the document index. It relies on the marked
+// lexer and the line map from `lines.ts`, so it ignores the `#` that
+// are inside code blocks and includes setext headings.
 
 import { Marked } from "marked";
 import { annotateTokenLines, splitFrontMatter, type LineToken } from "./lines.ts";
@@ -10,7 +10,7 @@ export interface Heading {
   text: string;
   line: number;
   endLine: number;
-  /** Línea del siguiente encabezado de nivel igual o mayor, o el final. */
+  /** Line of the next heading of equal or higher level, or the end. */
   sectionEnd: number;
 }
 
@@ -59,7 +59,7 @@ function collect(tokens: readonly HeadingToken[], headings: Heading[]): void {
   }
 }
 
-/** Texto legible de un encabezado: quita enlaces, imágenes, código y énfasis. */
+/** Readable text of a heading: removes links, images, code and emphasis. */
 export function plainText(markdown: string): string {
   return markdown
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")

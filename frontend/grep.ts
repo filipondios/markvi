@@ -1,5 +1,5 @@
-// Búsqueda de texto en todos los archivos (`space + /`): el servidor hace el
-// grep y el preview muestra el archivo renderizado con el bloque resaltado.
+// Text search across all files (`space + /`): the server does the
+// grep and the preview shows the rendered file with the block highlighted.
 
 import type { SearchHit, SearchResults } from "./shared/hits.ts";
 import { hitRow, hitSelectorOptions } from "./hitselector.ts";
@@ -11,7 +11,7 @@ export interface GrepOptions {
     signal: AbortSignal,
   ) => Promise<SearchResults>;
   read: (path: string) => Promise<string>;
-  /** Abre el archivo y salta a la línea. */
+  /** Opens the file and jumps to the line. */
   open: (path: string, line: number) => void;
 }
 

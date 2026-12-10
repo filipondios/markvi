@@ -1,7 +1,7 @@
-// Vista previa del documento seleccionado en la portada: ventana cuadrada fija
-// en la esquina inferior derecha. Renderiza con el mismo pipeline que la
-// vista principal (sin interacción). El elemento vive dentro de la portada,
-// así que desaparece con ella al abrir un documento.
+// Preview of the document selected in the index: fixed square window in the
+// bottom-right corner. It renders with the same pipeline as the main view
+// (without interaction). The element lives inside the index, so it disappears
+// with it when a document is opened.
 
 import { api } from "../api.ts";
 import { fileUrl } from "../shared/paths.ts";
@@ -27,7 +27,7 @@ export function createIndexPreview(): IndexPreview {
     element: root,
 
     async show(path) {
-      // Misma selección ya en pantalla: no rehacer el fetch.
+      // Same selection already on screen: do not redo the fetch.
       if (path === current && !root.hidden) return;
       current = path;
       const ticket = ++token;
@@ -40,7 +40,7 @@ export function createIndexPreview(): IndexPreview {
       body.replaceChildren("Loading…");
       try {
         const response = await api(fileUrl(path));
-        if (ticket !== token) return; // llegó una selección más nueva
+        if (ticket !== token) return; // a newer selection arrived
         const fragment = renderMarkdown(await response.text(), path);
         if (ticket !== token) return;
         body.replaceChildren(fragment);

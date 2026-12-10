@@ -1,8 +1,8 @@
-//! Regresión de memoria: una línea con 10 000 enlaces no debe clonarse 10 000 veces.
-//! Binario propio para que VmHWM no se mezcle con otros tests del proceso.
+//! Memory regression: a line with 10,000 links must not be cloned 10,000 times.
+//! Separate binary so VmHWM is not mixed with other tests in the process.
 use markvi_server::{core::pure::WikiIndex, search};
 
-/// Pico de RSS en kB; 0 si no estamos en Linux.
+/// Peak RSS in kB; 0 if not on Linux.
 fn peak_kb() -> u64 {
     std::fs::read_to_string("/proc/self/status")
         .ok()
@@ -17,7 +17,7 @@ fn peak_kb() -> u64 {
 }
 
 #[test]
-fn diez_mil_enlaces_en_una_linea_no_explosionan() {
+fn ten_thousand_links_on_one_line_do_not_explode() {
     let mut line = String::with_capacity(60_000);
     for _ in 0..10_000 {
         line.push_str("[[a]]");
@@ -38,7 +38,7 @@ fn diez_mil_enlaces_en_una_linea_no_explosionan() {
         let growth = after.saturating_sub(before);
         assert!(
             growth < 50 * 1024,
-            "pico de RSS: {growth} kB (antes {before} kB)"
+            "peak RSS: {growth} kB (before {before} kB)"
         );
     }
 }

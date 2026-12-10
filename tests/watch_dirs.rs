@@ -1,5 +1,5 @@
-//! Watcher: directorios creados, recreados o renombrados tras el arranque deben
-//! seguir notificando cambios *dentro* de ellos, y las reconciliaciones se agrupan.
+//! Watcher: directories created, recreated or renamed after startup must
+//! keep notifying changes *inside* them, and reconciliations are batched.
 use markvi_server::watch::{DiskEvent, DiskEventKind, FileWatcher};
 use std::{
     io::Write,
@@ -48,7 +48,7 @@ fn append(path: &Path, text: &str) {
     file.write_all(text.as_bytes()).unwrap();
 }
 
-/// Recoge eventos hasta `quiet_ms` sin actividad (o `max_ms` en total).
+/// Collects events until `quiet_ms` of inactivity (or `max_ms` in total).
 async fn collect(receiver: &mut Receiver<DiskEvent>, quiet_ms: u64, max_ms: u64) -> Vec<DiskEvent> {
     let mut out = Vec::new();
     let deadline = Instant::now() + Duration::from_millis(max_ms);
@@ -62,36 +62,36 @@ async fn collect(receiver: &mut Receiver<DiskEvent>, quiet_ms: u64, max_ms: u64)
     out
 }
 
-/// Deja pasar el arranque y vacía lo pendiente: lo que llegue después es nuevo.
+/// Lets startup pass and drains pending events: anything after that is new.
 async fn settle(receiver: &mut Receiver<DiskEvent>) {
     tokio::time::sleep(Duration::from_millis(400)).await;
     collect(receiver, 300, 3000).await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn directorio_nuevo_notifica_cambios_posteriores_dentro() {
+async fn new_directory_notifies_later_changes_inside() {
     let temp = Temp::new();
     let mut watcher = FileWatcher::new(temp.path());
     let mut events = watcher.subscribe();
     settle(&mut events).await;
 
-    std::fs::create_dir(temp.path().join("nuevo")).unwrap();
-    std::fs::write(temp.path().join("nuevo/n.md"), "n\n").unwrap();
+    std::fs::create_dir(temp.path().join("new")).unwrap();
+    std::fs::write(temp.path().join("new/n.md"), "n\n").unwrap();
     settle(&mut events).await;
 
-    // Solo la propia modificación puede producir este evento: el diff de
-    // `reconcile` ya conoce `nuevo/n.md`.
-    append(&temp.path().join("nuevo/n.md"), "m\n");
+    // Only the modification itself can produce this event: the
+    // `reconcile` diff already knows `new/n.md`.
+    append(&temp.path().join("new/n.md"), "m\n");
     let seen = collect(&mut events, 300, 3000).await;
     assert!(
-        seen.contains(&change("nuevo/n.md")),
-        "no se vigila el directorio creado tras el arranque: {seen:?}"
+        seen.contains(&change("new/n.md")),
+        "the directory created after startup is not watched: {seen:?}"
     );
     watcher.close();
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn directorio_recreado_en_la_misma_ventana_sigue_vigilado() {
+async fn recreated_directory_in_same_window_stays_watched() {
     let temp = Temp::new();
     std::fs::create_dir(temp.path().join("sub")).unwrap();
     std::fs::write(temp.path().join("sub/a.md"), "a\n").unwrap();
@@ -99,8 +99,8 @@ async fn directorio_recreado_en_la_misma_ventana_sigue_vigilado() {
     let mut events = watcher.subscribe();
     settle(&mut events).await;
 
-    // Borrado y recreación dentro del debounce: el kernel descarta el watch
-    // antiguo y la ruta sigue existiendo cuando se reconcilia.
+    // Delete and recreate within the debounce: the kernel drops the old
+    // watch and the path still exists when reconciled.
     std::fs::remove_dir_all(temp.path().join("sub")).unwrap();
     std::fs::create_dir(temp.path().join("sub")).unwrap();
     std::fs::write(temp.path().join("sub/a.md"), "y\n").unwrap();
@@ -110,13 +110,13 @@ async fn directorio_recreado_en_la_misma_ventana_sigue_vigilado() {
     let seen = collect(&mut events, 300, 3000).await;
     assert!(
         seen.contains(&change("sub/a.md")),
-        "el directorio recreado dejó de vigilarse: {seen:?}"
+        "the recreated directory stopped being watched: {seen:?}"
     );
     watcher.close();
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn directorio_renombrado_notifica_con_la_ruta_nueva() {
+async fn renamed_directory_notifies_with_new_path() {
     let temp = Temp::new();
     std::fs::create_dir(temp.path().join("sub")).unwrap();
     std::fs::write(temp.path().join("sub/a.md"), "a\n").unwrap();
@@ -131,17 +131,17 @@ async fn directorio_renombrado_notifica_con_la_ruta_nueva() {
     let seen = collect(&mut events, 300, 3000).await;
     assert!(
         seen.contains(&change("sub2/a.md")),
-        "tras renombrar el directorio no llegó el cambio con la ruta nueva: {seen:?}"
+        "after renaming the directory the change with the new path did not arrive: {seen:?}"
     );
     assert!(
         !seen.contains(&change("sub/a.md")),
-        "evento con la ruta antigua: {seen:?}"
+        "event with the old path: {seen:?}"
     );
     watcher.close();
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn muchos_directorios_nuevos_se_reconcilian_en_pocas_pasadas() {
+async fn many_new_directories_are_reconciled_in_few_runs() {
     let temp = Temp::new();
     let mut watcher = FileWatcher::new(temp.path());
     let mut events = watcher.subscribe();
@@ -158,13 +158,13 @@ async fn muchos_directorios_nuevos_se_reconcilian_en_pocas_pasadas() {
     for index in 0..30 {
         assert!(
             seen.contains(&change(&format!("d{index}/f.md"))),
-            "falta el evento de d{index}/f.md"
+            "missing event for d{index}/f.md"
         );
     }
     let runs = watcher.reconcile_count() - before;
     assert!(
         runs <= 3,
-        "{runs} reconciliaciones completas para 30 directorios: deberían agruparse"
+        "{runs} full reconciliations for 30 directories: they should be batched"
     );
     watcher.close();
 }

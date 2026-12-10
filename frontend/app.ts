@@ -1,5 +1,5 @@
-// Solo tipos: CodeMirror y Vim pesan más de la mitad del bundle y no hacen falta
-// para leer. El módulo se carga con `loadEditorModule` (primer uso o hueco libre).
+// Types only: CodeMirror and Vim weigh more than half the bundle and aren't needed
+// to read. The module is loaded with `loadEditorModule` (first use or idle slot).
 import { altGraph, viewKeyOf } from "./keynav.ts";
 import { isCaseSensitive } from "./shared/case.ts";
 import { LEADER_ACTIONS, type LeaderAction } from "./shared/configdefaults.ts";
@@ -90,15 +90,15 @@ const promptPrefix = document.querySelector<HTMLElement>("#prompt-prefix")!;
 const promptInput = document.querySelector<HTMLInputElement>("#prompt-input")!;
 const themePreference = matchMedia("(prefers-color-scheme: dark)");
 
-// Configuración del usuario (~/.config/markvi/config.toml). Se aplica antes de
-// crear nada: tema, fuente, opciones y mapeos del editor.
+// User configuration (~/.config/markvi/config.toml). Applied before
+// creating anything: theme, font, options and editor mappings.
 const loadedConfig = await loadClientConfig();
 const config = loadedConfig.config;
 const configWarnings = [...loadedConfig.warnings];
 applyAppearance(config);
 setRenderOptions(config.render);
 
-/** ¿Es esta la tecla líder? (AltGr cuenta como Ctrl+Alt: no se descarta.) */
+/** Is this the leader key? (AltGr counts as Ctrl+Alt: it isn't discarded.) */
 function isLeaderKey(event: KeyboardEvent) {
   if (event.key !== config.leader || event.metaKey) return false;
   return !event.ctrlKey || event.altKey;
@@ -109,22 +109,22 @@ type Mode = TabMode;
 interface Tab {
   path: string;
   mode: Mode;
-  /** Último contenido guardado en disco. */
+  /** Last content saved to disk. */
   raw: string;
-  /** Contenido actual; puede diferir de `raw` si hay cambios sin guardar. */
+  /** Current content; can differ from `raw` if there are unsaved changes. */
   draft: string;
   dirty: boolean;
-  /** Scroll de la vista renderizada. */
+  /** Scroll of the rendered view. */
   scroll: number;
-  /** Cursor del editor. */
+  /** Editor cursor. */
   cursor: number;
   loaded: boolean;
   error?: string;
-  /** ETag del contenido en disco; detecta cambios externos al guardar. */
+  /** ETag of the on-disk content; detects external changes on save. */
   etag?: string;
-  /** El archivo cambió o desapareció en disco mientras había cambios locales. */
+  /** The file changed or disappeared on disk while there were local changes. */
   conflict?: "changed" | "deleted";
-  /** Borrador recuperado de una sesión anterior, pendiente de avisar al usuario. */
+  /** Draft recovered from a previous session, pending a warning to the user. */
   recovered?: { at: number; stale: boolean };
 }
 
@@ -132,8 +132,8 @@ interface Tab {
 const STORAGE_KEY = "markvi:tabs";
 const RECENT_KEY = "markvi:recent";
 
-// Copia de seguridad de los borradores sin guardar (ver drafts.ts): se escribe en
-// `localStorage` mientras se edita y se ofrece al volver a abrir el archivo.
+// Backup of unsaved drafts (see drafts.ts): it is written to
+// `localStorage` while editing and offered when the file is opened again.
 const windowId =
   globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 const windowLocks = ((navigator as { locks?: unknown }).locks ?? null) as WindowLocks | null;
@@ -162,9 +162,9 @@ const drafts = createDraftStore(
 );
 drafts.sweep();
 
-/** Mantiene la copia de seguridad igual que el estado de la pestaña. */
+/** Keeps the backup in sync with the tab state. */
 function trackDraft(tab: Tab) {
-  // Una pestaña sin cargar no sabe aún si tiene cambios: su copia se respeta.
+  // An unloaded tab doesn't yet know if it has changes: its backup is respected.
   if (!tab.loaded) return;
   if (tab.dirty) drafts.save(tab.path, tab.draft, tab.etag ?? null);
   else drafts.clear(tab.path);
@@ -174,7 +174,7 @@ async function recoverDraft(tab: Tab, disk: { text: string; etag?: string }) {
   const stored = drafts.load(tab.path);
   if (!stored) return;
 
-  // Si la ventana que la guardó sigue abierta es su borrador en curso, no uno perdido.
+  // If the window that saved it is still open, it's an in-progress draft, not a lost one.
   const alive = stored.owner !== windowId && (await isWindowAlive(stored.owner, windowLocks));
   const outcome = decideRecovery(stored, disk, alive);
   if (outcome.kind === "discard") drafts.remove(tab.path);
@@ -182,7 +182,7 @@ async function recoverDraft(tab: Tab, disk: { text: string; etag?: string }) {
 
   tab.draft = outcome.text;
   tab.dirty = true;
-  // Si el archivo cambió desde entonces se ofrece Reload / Overwrite, como siempre.
+  // If the file changed since then, Reload / Overwrite is offered as usual.
   tab.conflict = outcome.stale ? "changed" : undefined;
   tab.recovered = { at: outcome.at, stale: outcome.stale };
   trackDraft(tab);
@@ -202,15 +202,15 @@ function announceRecovery(tab: Tab) {
   );
 }
 
-// Archivos visitados, el más reciente primero (para `space + r` y `Ctrl-^`).
+// Visited files, most recent first (for `space + r` and `Ctrl-^`).
 let recent = loadRecent();
-// Estado compartido de la portada (vista, selección, foco, filtro, expansión)
-// y sus piezas: máquina de teclado y vista de lista.
+// Shared state of the index (view, selection, focus, filter, expansion)
+// and its pieces: keyboard machine and list view.
 let indexState = createIndexState();
 const listNav = createListNav();
 let indexList: IndexList | null = null;
 let indexPreview: IndexPreview | null = null;
-// Casillas de la vista renderizada: marcadas / total.
+// Checkboxes of the rendered view: checked / total.
 let taskCounts = { done: 0, total: 0 };
 
 const tabs: Tab[] = [];
@@ -223,7 +223,7 @@ type EditorModule = typeof import("./editor.ts");
 let editorModule: EditorModule | undefined;
 let editorLoading: Promise<EditorModule> | undefined;
 
-/** Carga CodeMirror + Vim una sola vez y le aplica la configuración del usuario. */
+/** Loads CodeMirror + Vim only once and applies the user configuration. */
 function loadEditorModule() {
   editorLoading ??= import("./editor.ts").then(
     (module) => {
@@ -269,8 +269,8 @@ interface HintState {
 let blockCache: BlockEntry[] | undefined;
 let navigationCache: BlockEntry[] | undefined;
 let readingElement: HTMLElement | undefined;
-// Bloque marcado a restaurar tras un relayout (imágenes, resize) para que el
-// cursor explícito no salte a la referencia geométrica.
+// Marked block to restore after a relayout (images, resize) so that the
+// explicit cursor doesn't jump to the geometric reference.
 let keptCursorElement: HTMLElement | undefined;
 const readingCursorState = createReadingCursor();
 let programmaticScrollTarget: number | undefined;
@@ -287,7 +287,7 @@ let hints: HintState | undefined;
 let promptMode: "search" | "ex" | undefined;
 let promptDirection: 1 | -1 = 1;
 
-/** Posición vertical de referencia: 30 % del área visible del contenido. */
+/** Reference vertical position: 30% of the content's visible area. */
 function referenceY() {
   const top = bar.getBoundingClientRect().bottom;
   const bottom = statusBar.getBoundingClientRect().top;
@@ -328,7 +328,7 @@ function invalidateBlocks() {
 
 const scrollMax = () => Math.max(0, document.documentElement.scrollHeight - innerHeight);
 
-/** Posición de referencia del cursor de lectura, compartida por índice y línea fuente. */
+/** Reference position of the reading cursor, shared by index and source line. */
 function readingCursorY() {
   return readingReferenceY(
     referenceY() + scrollY,
@@ -338,7 +338,7 @@ function readingCursorY() {
   );
 }
 
-/** Desplaza y marca el destino para que el watchdog no lo confunda con el usuario. */
+/** Scrolls and marks the destination so the watchdog doesn't mistake it for the user. */
 function scrollProgrammatically(targetY: number) {
   const destination = Math.min(scrollMax(), Math.max(0, targetY));
   if (Math.abs(scrollY - destination) <= 1) return;
@@ -349,7 +349,7 @@ function scrollProgrammatically(targetY: number) {
   }, 100);
 }
 
-/** Todo repintado que cambia bloques debe invalidarlos y actualizar el indicador. */
+/** Any repaint that changes blocks must invalidate them and update the indicator. */
 function repainted() {
   invalidateBlocks();
   updateReadingIndicator();
@@ -372,24 +372,24 @@ function currentBlock() {
   return index < 0 ? undefined : blocks[index];
 }
 
-/** Línea fuente del bloque que el cursor de lectura mantiene seleccionado. */
+/** Source line of the block that the reading cursor keeps selected. */
 function currentSourceLine() {
   const block = currentBlock();
   if (!block) return undefined;
   const y = readingCursorY();
-  // Dentro del bloque se interpola; si el cursor se movió a un bloque que la
-  // referencia no toca (scroll topado, clic), la línea es la de inicio del bloque.
+  // Within the block it interpolates; if the cursor moved to a block that the
+  // reference doesn't touch (scroll pinned, click), the line is the block's start line.
   return y >= block.top && y <= block.bottom ? interpolateLine(block, y) : block.line;
 }
 
-/** Bloque bajo un punto de la página; si el punto cae en un hueco, el anterior. */
+/** Block under a point on the page; if the point falls in a gap, the previous one. */
 function blockAtPoint(clientY: number) {
   const map = blockMap();
   const index = pickBlockIndex(map, clientY + scrollY);
   return index < 0 ? undefined : map[index];
 }
 
-/** Línea del archivo bajo un punto de la página, interpolada dentro del bloque. */
+/** File line under a point on the page, interpolated within the block. */
 function lineAtPoint(target: Element | null, clientY: number) {
   const y = clientY + scrollY;
   const element = target?.closest<HTMLElement>("[data-line]");
@@ -433,15 +433,15 @@ function updateReadingIndicator() {
     : Number.isFinite(fontSize)
       ? fontSize * 1.65
       : 24;
-  // Primera línea de texto: el bloque puede llevar borde/relleno superior (código, citas).
+  // First line of text: the block may have a top border/padding (code, quotes).
   const inset =
     (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.borderTopWidth) || 0);
   const lineTop = blockRect.top + inset;
   const targetY = lineTop < viewTop ? viewTop : Math.min(lineTop, viewBottom - firstLineHeight);
   const y = targetY + Math.max(0, (firstLineHeight - 18) / 2);
 
-  // Sin suavizado propio: la transición CSS de 120 ms desliza el marcador y llega
-  // siempre al destino. Al aparecer por primera vez se coloca sin animar.
+  // No smoothing of its own: the 120 ms CSS transition slides the marker and always
+  // reaches the destination. On first appearance it's placed without animating.
   const wasHidden = readingMarker.hidden;
   readingMarker.hidden = false;
   if (wasHidden) readingMarker.style.transition = "none";
@@ -470,7 +470,7 @@ function sourceBlockIndex(line: number, blocks = navigationBlocks()) {
   return index;
 }
 
-/** Desplaza la vista para que `line` quede sobre la línea de referencia. */
+/** Scrolls the view so that `line` sits on the reference line. */
 function scrollToSourceLine(line: number) {
   const blocks = navigationBlocks();
   const index = sourceBlockIndex(line, blocks);
@@ -519,7 +519,7 @@ function selectionRange() {
   return Number.isFinite(line) && Number.isFinite(endLine) ? { line, endLine } : undefined;
 }
 
-/** Cursor de entrada al editor: selección si la hay; si no, línea de lectura. */
+/** Editor entry cursor: selection if any; otherwise, reading line. */
 function readingCursor(tab: Tab) {
   const text = selectedText();
   if (text) {
@@ -538,10 +538,10 @@ function readingCursor(tab: Tab) {
   return cursorForLine(tab.draft, currentSourceLine() ?? 1);
 }
 
-/** Bloques navegables: se colapsan los que comparten altura (lista y su primer
- * elemento) para que `j`/`k` avancen de verdad. */
-// Se llama en cada evento de scroll y en cada fotograma del indicador: se reutiliza
-// mientras no se invalide el mapa de bloques (antes se reconstruía en O(N) cada vez).
+/** Navigable blocks: those sharing a height (a list and its first
+ * item) are collapsed so that `j`/`k` really advance. */
+// Called on every scroll event and every indicator frame: it's reused
+// as long as the block map isn't invalidated (it used to be rebuilt in O(N) each time).
 function navigationBlocks() {
   const map = blockMap();
   if (navigationCache) return navigationCache;
@@ -600,8 +600,8 @@ function goBottom(count?: number) {
   scrollToBlock(index);
 }
 
-/** Ctrl-d / Ctrl-u: media página de scroll y el cursor avanza lo mismo, como en
- * Vim; con el scroll topado el cursor sigue moviéndose. */
+/** Ctrl-d / Ctrl-u: half a page of scroll and the cursor advances the same, as in
+ * Vim; with the scroll pinned the cursor keeps moving. */
 function halfPage(direction: 1 | -1) {
   const top = bar.getBoundingClientRect().bottom;
   const bottom = statusBar.getBoundingClientRect().top;
@@ -832,7 +832,7 @@ function handleHintKey(event: KeyboardEvent) {
     closeHints();
     return;
   }
-  // Los atajos con modificador no escriben letras: AltGr (Ctrl+Alt) sí las produce.
+  // Modifier shortcuts don't type letters: AltGr (Ctrl+Alt) does produce them.
   if ((event.ctrlKey || event.metaKey || event.altKey) && !altGraph(event)) return;
   if (event.key.length !== 1) return;
 
@@ -889,14 +889,14 @@ async function listFiles() {
   return files;
 }
 
-// --- Enlaces [[wiki]] ---------------------------------------------------------
+// --- [[wiki]] links ---------------------------------------------------------
 
-// Archivos conocidos, contra los que se resuelven los enlaces [[wiki]]. `null`
-// hasta la primera lectura del árbol.
+// Known files, against which [[wiki]] links are resolved. `null`
+// until the first read of the tree.
 let wikiFiles: Set<string> | null = null;
 let wikiTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Guarda la lista de archivos. Si cambia, los enlaces ya pintados se vuelven a resolver. */
+/** Stores the file list. If it changes, already-painted links are resolved again. */
 function rememberFiles(files: readonly string[]) {
   const first = wikiFiles === null;
   const unchanged =
@@ -911,17 +911,17 @@ async function refreshWikiFiles() {
   try {
     await listFiles();
   } catch {
-    // Sin lista, los enlaces [[wiki]] quedan sin destino hasta el próximo intento.
+    // Without a list, [[wiki]] links stay without a target until the next attempt.
   }
 }
 
-/** Vuelve a resolver los enlaces de la vista sin repintarla (conserva scroll y búsqueda). */
+/** Resolves the view's links again without repainting it (preserves scroll and search). */
 function repaintWikiLinks() {
   if (!active || editor || !editable || active.error) return;
   refreshWikiLinks(content, active.path);
 }
 
-/** Crear o borrar un archivo cambia a dónde apuntan (o si rompen) los enlaces. */
+/** Creating or deleting a file changes where links point (or whether they break). */
 function scheduleWikiRefresh() {
   clearTimeout(wikiTimer);
   wikiTimer = setTimeout(() => void refreshWikiFiles(), 150);
@@ -931,7 +931,7 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-// --- Archivos recientes y alternado -----------------------------------------
+// --- Recent files and alternating -----------------------------------------
 
 function loadRecent() {
   try {
@@ -945,7 +945,7 @@ function saveRecent() {
   try {
     localStorage.setItem(RECENT_KEY, serializeRecent(recent));
   } catch {
-    // Sin localStorage la lista vive solo en memoria.
+    // Without localStorage the list lives only in memory.
   }
 }
 
@@ -954,7 +954,7 @@ function visit(path: string) {
   saveRecent();
 }
 
-/** `Ctrl-^`: vuelve al archivo anterior (el más reciente distinto del actual). */
+/** `Ctrl-^`: returns to the previous file (the most recent one other than the current). */
 async function alternateFile() {
   let files: string[];
   try {
@@ -972,7 +972,7 @@ async function alternateFile() {
   openInNewTab(path);
 }
 
-// --- Saltar a una línea (resultados de la búsqueda de texto) ----------------
+// --- Jump to a line (text search results) ----------------
 
 let pendingJump: { path: string; line: number } | undefined;
 
@@ -987,7 +987,7 @@ function jumpTo(path: string, line: number) {
   const tab = findTab(path);
   if (tab && tab === active && tab.loaded && !tab.error) {
     if (editor) {
-      // Se reabre el editor en la línea: así el cursor queda donde se espera.
+      // The editor is reopened at the line: so the cursor ends up where expected.
       const cursor = cursorForLine(editor.view.state.doc.toString(), line);
       leaveEditor();
       tab.cursor = cursor;
@@ -1002,7 +1002,7 @@ function jumpTo(path: string, line: number) {
   openInNewTab(path);
 }
 
-// --- Casillas de tareas ------------------------------------------------------
+// --- Task checkboxes ------------------------------------------------------
 
 function taskBoxOf(target: EventTarget | null) {
   if (!(target instanceof HTMLInputElement) || target.type !== "checkbox") return null;
@@ -1018,13 +1018,13 @@ function refreshTaskCounts() {
   taskCounts = { done, total: boxes.length };
 }
 
-/** Pinta la vista renderizada con las casillas activas. */
+/** Paints the rendered view with active checkboxes. */
 function paintView(tab: Tab) {
   content.replaceChildren(renderMarkdown(tab.draft, tab.path, { interactive: true }));
   refreshTaskCounts();
 }
 
-/** Invierte la casilla de la línea `item` y la guarda con el ETag de la pestaña. */
+/** Toggles the checkbox of line `item` and saves it with the tab's ETag. */
 async function commitTask(item: HTMLElement) {
   const tab = active;
   if (!tab || editor || !editable) return;
@@ -1033,7 +1033,7 @@ async function commitTask(item: HTMLElement) {
   const box = item.querySelector<HTMLInputElement>('input[type="checkbox"]');
   const result = Number.isInteger(line) ? toggleTask(tab.draft, line) : null;
   if (!result) {
-    // La vista y el texto no coinciden: se repinta desde el borrador.
+    // The view and the text don't match: it's repainted from the draft.
     notify("Could not toggle the task", "warn", 2500);
     paintView(tab);
     invalidateBlocks();
@@ -1050,7 +1050,7 @@ async function commitTask(item: HTMLElement) {
   syncTabState();
   trackDraft(tab);
 
-  // Con cambios sin guardar no se escribe nada: se guardaría también lo demás.
+  // With unsaved changes nothing is written: everything else would be saved too.
   if (wasDirty) {
     notify("Task updated. You have unsaved changes: :w to save", "warn", 3000);
     return;
@@ -1058,7 +1058,7 @@ async function commitTask(item: HTMLElement) {
   await saveDraft(tab);
 }
 
-/** `x`: invierte la tarea bajo el cursor de lectura. */
+/** `x`: toggles the task under the reading cursor. */
 function toggleSelectedTask() {
   const element = currentBlock()?.element;
   const item = element
@@ -1071,7 +1071,7 @@ function toggleSelectedTask() {
   void commitTask(item);
 }
 
-// --- Crear, renombrar y borrar archivos ------------------------------------
+// --- Create, rename and delete files ------------------------------------
 
 async function createFile(path: string, target: "new" | "current") {
   let created = true;
@@ -1094,7 +1094,7 @@ async function createFile(path: string, target: "new" | "current") {
   if (target === "current") openInCurrentTab(path);
   else openInNewTab(path);
 
-  // Un archivo recién creado está vacío: se abre directamente para escribir.
+  // A newly created file is empty: it opens directly for writing.
   const tab = findTab(path);
   if (created && tab && !tab.dirty) tab.mode = "edit";
 }
@@ -1121,8 +1121,8 @@ async function moveActive(input: string) {
     return;
   }
 
-  // Se renombra la pestaña antes de la petición: los eventos del disco del
-  // archivo viejo ya no la encuentran y no la tratan como borrada.
+  // The tab is renamed before the request: disk events for the
+  // old file no longer find it and don't treat it as deleted.
   const from = tab.path;
   tab.path = dest;
   renderTabs();
@@ -1150,7 +1150,7 @@ async function moveActive(input: string) {
   saveRecent();
   if (tab === active) {
     replaceUrl(viewUrl(dest));
-    // Los enlaces e imágenes relativos se resuelven desde la nueva carpeta.
+    // Relative links and images are resolved from the new folder.
     if (!editor) {
       const y = scrollY;
       paintView(tab);
@@ -1212,8 +1212,8 @@ function runFileCommand(command: FileCommand) {
 }
 
 /**
- * `:e nombre`: abre el archivo. Sin `.md` ni `/` se busca de forma difusa y solo
- * si no hay coincidencias se crea; con `.md` o `/` el nombre es exacto.
+ * `:e name`: opens the file. Without `.md` or `/` it is searched fuzzily and only
+ * created if there are no matches; with `.md` or `/` the name is exact.
  */
 async function openPath(input: string) {
   const text = input.trim();
@@ -1422,14 +1422,14 @@ function resetTab(tab: Tab) {
 }
 
 function persistTabs() {
-  // Casi toda transición (guardar, descartar, recargar, cerrar) acaba aquí: la copia
-  // de seguridad de cada pestaña queda igual que su estado.
+  // Almost every transition (save, discard, reload, close) ends here: each
+  // tab's backup is kept in sync with its state.
   for (const tab of tabs) trackDraft(tab);
   try {
     const stored = tabs.map((tab) => ({ path: tab.path, mode: tab.mode }));
     localStorage.setItem(STORAGE_KEY, serializeTabs(stored));
   } catch {
-    // Si localStorage no está disponible, las pestañas siguen en memoria.
+    // If localStorage isn't available, tabs stay in memory.
   }
 }
 
@@ -1456,8 +1456,8 @@ function restoreTabs() {
   }
 }
 
-// Cambiar una variable CSS del <html> invalida el estilo de todo el documento, y
-// esta función corre en cada notificación del ResizeObserver: solo si cambian.
+// Changing a CSS variable on <html> invalidates the style of the whole document, and
+// this function runs on every ResizeObserver notification: only if they change.
 let barHeight = -1;
 let statusHeight = -1;
 function syncLayoutMetrics() {
@@ -1521,8 +1521,8 @@ function statusActionsFor(tab: Tab): StatusAction[] {
   return [];
 }
 
-// `renderStatus` corre en cada pulsación en el editor: los botones solo se
-// reconstruyen si cambian las etiquetas; el clic usa siempre la acción vigente.
+// `renderStatus` runs on every keystroke in the editor: buttons are only
+// rebuilt if the labels change; the click always uses the current action.
 let statusActionList: StatusAction[] = [];
 let statusActionKey = "";
 
@@ -1550,7 +1550,7 @@ function setText(node: HTMLElement, text: string) {
   if (node.textContent !== text) node.textContent = text;
 }
 
-// `ln N/M` se repinta en cada fotograma de scroll: no recorrer todo el documento cada vez.
+// `ln N/M` is repainted on every scroll frame: don't traverse the whole document each time.
 let lineCountText = "";
 let lineCountValue = 1;
 function totalLines(text: string) {
@@ -1739,13 +1739,13 @@ function enterEditor(tab: Tab, options: { cursor?: number; screenY?: number } = 
   if (tab !== active || editor || !editable || !tab.loaded || tab.error) return;
 
   const wasView = tab.mode === "view";
-  // Desde la vista manda la posición de lectura (o la selección), no el cursor
-  // guardado de la última edición. Un doble clic puede fijar ambas cosas.
+  // From the view, the reading position (or the selection) takes precedence, not the saved
+  // cursor from the last edit. A double click can set both things.
   const cursor = options.cursor ?? (wasView ? readingCursor(tab) : tab.cursor);
   const screenY = options.screenY ?? (wasView ? referenceY() : undefined);
 
-  // Sin el módulo (nada lo ha pedido aún) se espera a que llegue y se reintenta con
-  // la misma posición; el resto de la entrada (estado, DOM) ocurre en ese reintento.
+  // Without the module (nothing has requested it yet) it waits for it to arrive and retries with
+  // the same position; the rest of the entry (state, DOM) happens on that retry.
   if (!editorModule) {
     if (tab.mode === "edit") content.replaceChildren();
     loadEditorModule().then(
@@ -1795,8 +1795,8 @@ function enterEditor(tab: Tab, options: { cursor?: number; screenY?: number } = 
   vimStatusTimer = setInterval(paintVimStatus, 100);
 }
 
-// Los guardados de una misma pestaña van en cola: un segundo `:w` lanzado antes de
-// que termine el primero usaría un etag viejo (If-Match) y fallaría con conflicto.
+// Saves of the same tab are queued: a second `:w` launched before
+// the first finishes would use an old etag (If-Match) and fail with a conflict.
 const saveQueue = new WeakMap<Tab, Promise<unknown>>();
 
 function saveDraft(tab: Tab, options: { force?: boolean } = {}): Promise<boolean> {
@@ -1829,16 +1829,16 @@ async function writeDraft(tab: Tab, options: { force?: boolean } = {}) {
       body: text,
     });
 
-    // Solo se descarta si otro flujo (recarga desde disco, recreateTab...) avanzó el
-    // buffer mientras la petición estaba en vuelo. Comparar `raw` con `text` aquí
-    // era el bug: con cambios sin guardar siempre difieren y se salía sin actualizar
-    // raw/dirty/etag, dejando «Sin guardar» y un If-Match obsoleto.
+    // It is only discarded if another flow (reload from disk, recreateTab...) advanced the
+    // buffer while the request was in flight. Comparing `raw` with `text` here
+    // was the bug: with unsaved changes they always differ and it exited without updating
+    // raw/dirty/etag, leaving "Unsaved" and a stale If-Match.
     if (tab.raw !== savedRaw || tab.etag !== savedEtag) return true;
 
     const responseEtag = response.headers.get("etag") ?? savedEtag;
     tab.raw = text;
-    // Si se guardó un borrador ya marcado como dirty (p. ej. forzado), comparar
-    // el texto actual con el snapshot enviado y conservar cualquier edición nueva.
+    // If an already-dirty draft was saved (e.g. forced), compare
+    // the current text with the sent snapshot and preserve any new edit.
     tab.dirty = tab.draft !== text;
     tab.etag = responseEtag;
     if (tab.draft === text) tab.conflict = undefined;
@@ -1852,7 +1852,7 @@ async function writeDraft(tab: Tab, options: { force?: boolean } = {}) {
     return true;
   } catch (error) {
     if (tab.raw !== savedRaw || tab.etag !== savedEtag) {
-      // Otro guardado/edición ya avanzó este buffer mientras fallaba la petición.
+      // Another save/edit already advanced this buffer while the request was failing.
       return false;
     }
     handleSaveError(tab, error);
@@ -1860,7 +1860,7 @@ async function writeDraft(tab: Tab, options: { force?: boolean } = {}) {
   }
 }
 
-// Escribe el contenido actual aunque el archivo ya no exista en disco.
+// Writes the current content even if the file no longer exists on disk.
 async function recreateTab(tab: Tab) {
   const text = tab === active && editor ? editor.view.state.doc.toString() : tab.draft;
 
@@ -1928,23 +1928,23 @@ function handleSaveError(tab: Tab, error: unknown) {
 async function reloadTab(tab: Tab, options: { discard?: boolean } = {}) {
   if (tab.dirty && !options.discard) return false;
 
-  // Si la pestaña activa tenía una carga en curso, esta recarga manda: se
-  // invalida la petición anterior para que no pinte contenido viejo al llegar.
+  // If the active tab had a load in progress, this reload takes precedence: the
+  // previous request is invalidated so it doesn't paint old content when it arrives.
   const id = tab === active ? ++request : undefined;
 
   try {
     const file = await loadFile(tab.path);
     if (id !== undefined && id !== request) return false;
 
-    // El usuario pudo reanudar la edición mientras la petición estaba en vuelo.
-    // No pisar el nuevo borrador; si el disco sigue en el último guardado solo
-    // refrescamos su ETag, y si diverge de ambos contenidos marcamos conflicto.
+    // The user may have resumed editing while the request was in flight.
+    // Don't overwrite the new draft; if the disk still matches the last save we only
+    // refresh its ETag, and if it diverges from both contents we mark a conflict.
     if (tab.dirty && !options.discard) {
       if (file.text === tab.raw) {
         tab.etag = file.etag;
       } else if (file.text === tab.draft) {
-        // El disco ya contiene exactamente el borrador más reciente. Sincronizar
-        // estado sin volver a despachar el documento al editor.
+        // The disk already contains exactly the most recent draft. Sync
+        // state without dispatching the document to the editor again.
         tab.raw = file.text;
         tab.etag = file.etag;
         tab.dirty = false;
@@ -1966,8 +1966,8 @@ async function reloadTab(tab: Tab, options: { discard?: boolean } = {}) {
       return false;
     }
 
-    // fs.watch también notifica nuestras propias escrituras. Evitar incluso el
-    // repintado de la vista/editor cuando el contenido no cambió.
+    // fs.watch also notifies our own writes. Avoid even
+    // repainting the view/editor when the content didn't change.
     if (file.text === tab.raw && !options.discard && tab.loaded) {
       tab.etag = file.etag;
       if (tab === active) updateChrome();
@@ -1977,7 +1977,7 @@ async function reloadTab(tab: Tab, options: { discard?: boolean } = {}) {
     tab.raw = file.text;
     tab.draft = file.text;
     tab.dirty = false;
-    // Sin el ETag nuevo, el siguiente guardado (o marcar una tarea) chocaría.
+    // Without the new ETag, the next save (or marking a task) would conflict.
     tab.etag = file.etag;
     tab.loaded = true;
     tab.error = undefined;
@@ -2120,7 +2120,7 @@ function renderErrorState(
   return wrapper;
 }
 
-/** Entradas de la lista: pestañas abiertas como recientes + todos los documentos. */
+/** List entries: open tabs as recent + all documents. */
 function indexEntries(files: readonly string[]): ListEntry[] {
   const entries: ListEntry[] = tabs.map((tab) => ({ path: tab.path, recent: true }));
   for (const doc of createDocs(files)) entries.push({ path: doc.path });
@@ -2156,7 +2156,7 @@ async function loadFile(path: string) {
   return { text: await response.text(), etag: response.headers.get("etag") ?? undefined };
 }
 
-/** Adaptador para los selectores: solo quieren el texto, no el ETag. */
+/** Adapter for the selectors: they only want the text, not the ETag. */
 async function readText(path: string) {
   return (await loadFile(path)).text;
 }
@@ -2190,7 +2190,7 @@ function scrollToHash() {
   try {
     id = decodeURIComponent(encoded);
   } catch {
-    // Un fragmento inválido simplemente no coincide con ningún título.
+    // An invalid fragment simply doesn't match any heading.
   }
   const target = id ? content.querySelector(`#${CSS.escape(id)}`) : null;
   if (target) target.scrollIntoView();
@@ -2221,7 +2221,7 @@ async function showIndex() {
       onOpen: openInCurrentTab,
       onSelect: (path) => void indexPreview?.show(path),
     });
-    // El preview vive dentro de la portada: desaparece con ella al abrir un doc.
+    // The preview lives inside the index: it disappears with it when opening a doc.
     indexList.element.append(indexPreview.element);
     indexList.setEntries(indexEntries(files));
     nodes = indexList.element;
@@ -2238,7 +2238,7 @@ async function showIndex() {
   loading = false;
   content.replaceChildren(nodes);
   scrollTo(0, 0);
-  // Si hay un elemento enfocado (vuelta de un documento), que quede a la vista.
+  // If there's a focused element (returning from a document), keep it in view.
   indexList?.reveal();
   clearSearch();
   repainted();
@@ -2249,7 +2249,7 @@ async function showTab(tab: Tab, scroll?: number) {
   const id = ++request;
   if (editor) leaveEditor();
   active = tab;
-  // El documento mostrado pasa a ser la selección de la portada.
+  // The shown document becomes the index selection.
   indexState.selectedPath = tab.path;
   editable = false;
   viewNav.reset();
@@ -2271,7 +2271,7 @@ async function showTab(tab: Tab, scroll?: number) {
       tab.loaded = true;
       tab.error = undefined;
       tab.conflict = undefined;
-      // Primera carga de la sesión: puede haber un borrador que se perdió.
+      // First load of the session: there may be a draft that was lost.
       if (!tab.dirty) await recoverDraft(tab, file);
     } catch (error) {
       if (id !== request) return;
@@ -2286,7 +2286,7 @@ async function showTab(tab: Tab, scroll?: number) {
 
   if (id !== request) return;
 
-  // Los enlaces [[wiki]] se resuelven al pintar: hace falta la lista de archivos.
+  // [[wiki]] links are resolved on paint: the file list is needed.
   if (wikiFiles === null && !tab.error) {
     await refreshWikiFiles();
     if (id !== request) return;
@@ -2493,8 +2493,8 @@ async function refreshIndex() {
   try {
     const { files } = (await (await api(TREE_URL)).json()) as { files: string[] };
 
-    // Identidad por ruta normalizada (no por texto visible ni por orden):
-    // evita refrescos innecesarios y reconstrucciones por basenames anidados.
+    // Identity by normalized path (not by visible text or order):
+    // avoids unnecessary refreshes and rebuilds from nested basenames.
     const tree = new Set(createDocs(files).map((doc) => doc.path));
     const shown = [...content.querySelectorAll<HTMLAnchorElement>(".files a")].map(
       (link) => link.dataset.path ?? "",
@@ -2510,7 +2510,7 @@ async function refreshIndex() {
     repainted();
     notify("Index updated", "ok", 2000);
   } catch {
-    // Si el árbol falla se mantiene el índice anterior.
+    // If the tree fails, the previous index is kept.
   }
 }
 
@@ -2526,14 +2526,14 @@ async function handleDiskChange(event: DiskEvent) {
 
   for (const tab of affected) {
     if (tab.dirty) {
-      // Un evento puede ser solo un cambio de permisos o de fecha: se compara
-      // el contenido con el último guardado antes de declarar un conflicto.
+      // An event may be only a permission or date change: the content
+      // is compared with the last save before declaring a conflict.
       let type = event.type;
       if (type === "change") {
         const current = await loadFile(tab.path).catch(() => null);
         if (current) {
-          // El evento puede venir de nuestro propio guardado en curso: si el
-          // disco ya tiene el borrador actual, no hay conflicto.
+          // The event may come from our own save in progress: if the
+          // disk already has the current draft, there's no conflict.
           if (current.text === tab.raw || current.text === tab.draft) continue;
         } else {
           type = "delete";
@@ -2560,22 +2560,22 @@ async function handleDiskChange(event: DiskEvent) {
   }
 }
 
-// Solo una ventana del navegador mantiene abierto el flujo SSE y reparte los
-// eventos a las demás (ver events.ts): el límite de 6 conexiones por servidor
-// bloqueaba la séptima ventana.
+// Only one browser window keeps the SSE stream open and distributes
+// events to the others (see events.ts): the limit of 6 connections per server
+// blocked the seventh window.
 function connectEvents() {
   createEventHub({
     url: EVENTS_URL,
     onEvent: (event) => void handleDiskChange(event),
     onResync(full) {
-      // Al conectar (o reconectar) se revisa el índice: puede haberse perdido algún
-      // evento entre la carga inicial y la apertura del flujo.
+      // On connect (or reconnect) the index is checked: some event may have been lost
+      // between the initial load and the opening of the stream.
       if (!active) void refreshIndex();
       if (!full) return;
 
-      // Reconexión, o esta ventana heredó el flujo de otra que se cerró: los
-      // eventos de ese intervalo se perdieron. Se revisan los archivos abiertos
-      // contra el disco (sin cambios no se repinta nada; ver `reloadTab`).
+      // Reconnection, or this window inherited the stream from another that closed: the
+      // events from that interval were lost. Open files are checked
+      // against the disk (with no changes nothing is repainted; see `reloadTab`).
       scheduleWikiRefresh();
       for (const tab of tabs) {
         if (tab.loaded) void handleDiskChange({ type: "change", path: tab.path });
@@ -2590,7 +2590,7 @@ const finder = createFinder({
   open(path) {
     openInNewTab(path);
   },
-  // Sin coincidencias, `Enter` crea el archivo con lo escrito.
+  // With no matches, `Enter` creates the file with what was typed.
   create(path) {
     void createFile(path, "new");
   },
@@ -2776,8 +2776,8 @@ const leaderRunners: Record<LeaderAction, { label: string; run: () => void }> = 
   },
 };
 
-// Los atajos vienen de la configuración (ya fusionados con los de serie). Una
-// acción que empieza por `:` ejecuta ese comando ex.
+// Shortcuts come from the configuration (already merged with the built-in ones). An
+// action that starts with `:` runs that ex command.
 const leader = createLeader(
   config.leaderBindings.flatMap(({ keys, action }) => {
     if (action.startsWith(":")) {
@@ -2804,7 +2804,7 @@ document.addEventListener("click", (event) => {
   if (!(link instanceof HTMLAnchorElement)) return;
   if ((link.target && link.target !== "_self") || link.hasAttribute("download")) return;
 
-  // [[Enlace]] a un archivo que no existe: se ofrece crearlo.
+  // [[Link]] to a file that does not exist: it is offered to create it.
   const create = link.dataset.wikiCreate;
   if (create) {
     event.preventDefault();
@@ -2835,17 +2835,17 @@ document.addEventListener("click", (event) => {
   else openInCurrentTab(path, url);
 });
 
-// Doble clic en un bloque: abre el editor en la línea de ese punto y deja el
-// cursor a la misma altura bajo el puntero.
+// Double click on a block: opens the editor at the line of that point and leaves the
+// cursor at the same height under the pointer.
 content.addEventListener("dblclick", (event) => {
   if (editor || !active || !editable || event.button !== 0) return;
   if (promptMode || hints) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
   const target = event.target instanceof Element ? event.target : null;
-  // Un enlace ya navega con el primer clic; no se abre el editor encima.
+  // A link already navigates on the first click; the editor isn't opened on top.
   if (target?.closest("a[href]")) return;
-  // Las casillas ya reaccionan al clic: el doble clic no abre el editor.
+  // Checkboxes already react to the click: the double click doesn't open the editor.
   if (taskBoxOf(target)) return;
   const line = lineAtPoint(target, event.clientY);
   if (line === undefined) return;
@@ -2858,8 +2858,8 @@ content.addEventListener("dblclick", (event) => {
   });
 });
 
-// Casillas de tareas. Sin foco (mousedown cancelado) para que las teclas de la
-// vista sigan funcionando; el clic escribe el cambio en el archivo.
+// Task checkboxes. Without focus (mousedown canceled) so that the view's
+// keys keep working; the click writes the change to the file.
 content.addEventListener("mousedown", (event) => {
   if (taskBoxOf(event.target)) event.preventDefault();
 });
@@ -2875,28 +2875,28 @@ content.addEventListener("click", (event) => {
   void commitTask(item);
 });
 
-// Clic simple: sitúa el marcador de lectura en esa línea y desplaza la vista si
-// es necesario. Se excluyen enlaces, selecciones activas y el primer clic de un
-// doble clic (para no mover el marcador antes de abrir el editor).
+// Single click: places the reading marker on that line and scrolls the view if
+// needed. Links, active selections and the first click of a
+// double click are excluded (so as not to move the marker before opening the editor).
 content.addEventListener("click", (event) => {
   if (editor || !active || !editable || event.button !== 0) return;
   if (promptMode || hints) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  // El segundo clic de un doble clic abre el editor (dblclick): no se mueve dos veces.
+  // The second click of a double click opens the editor (dblclick): it isn't moved twice.
   if (event.detail > 1) return;
 
   const target = event.target instanceof Element ? event.target : null;
-  // Los enlaces navegan con el primer clic; no reasignamos el marcador.
+  // Links navigate on the first click; we don't reassign the marker.
   if (target?.closest("a[href]")) return;
   if (taskBoxOf(target)) return;
-  // Una selección en curso anula el click: el usuario está arrastrando texto.
+  // An in-progress selection cancels the click: the user is dragging text.
   const selection = window.getSelection();
   if (selection && !selection.isCollapsed) return;
 
   const line = lineAtPoint(target, event.clientY);
   if (line === undefined) return;
 
-  // El punto ya está a la vista: se fija el cursor sin desplazar la página.
+  // The point is already in view: the cursor is set without scrolling the page.
   const index = sourceBlockIndex(line);
   if (index < 0) return;
   readingCursorState.set(index, navigationBlocks().length);
@@ -2907,7 +2907,7 @@ window.addEventListener("popstate", () => {
   restoreFromUrl();
 });
 
-// Las pistas de enlaces capturan las teclas antes que el resto de la vista.
+// Link hints capture keys before the rest of the view.
 document.addEventListener("keydown", handleHintKey, true);
 
 promptInput.addEventListener("keydown", (event) => {
@@ -2920,8 +2920,8 @@ promptInput.addEventListener("keydown", (event) => {
   }
 });
 
-// La copia de seguridad se escribe con retardo: al ocultar o cerrar la página se
-// escribe lo pendiente sin esperar.
+// The backup is written with a delay: on hiding or closing the page the
+// pending data is written without waiting.
 window.addEventListener("pagehide", () => drafts.flush());
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") drafts.flush();
@@ -2940,8 +2940,8 @@ function isTypingTarget(target: EventTarget | null) {
   return target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT";
 }
 
-// La líder también funciona en modo Normal del editor. Se intercepta en
-// captura para que Vim no reciba el espacio ni las teclas de la secuencia.
+// The leader also works in the editor's Normal mode. It is intercepted in
+// capture so that Vim doesn't receive the space or the sequence keys.
 document.addEventListener(
   "keydown",
   (event) => {
@@ -3009,12 +3009,12 @@ document.addEventListener("keydown", (event) => {
     return;
   }
 
-  // `[keymap.view]`: otra tecla puede hacer de `j`, `k`, `a`... (sin modificadores).
+  // `[keymap.view]`: another key can act as `j`, `k`, `a`... (without modifiers).
   const plain = !event.altKey && !event.ctrlKey && !event.metaKey;
   const viewKey = plain ? (config.viewRemap[event.key] ?? event.key) : event.key;
 
-  // Portada: la lista tiene su propia máquina de teclado, independiente de la
-  // del documento (`viewNav` sigue dedicado a la vista renderizada).
+  // Index: the list has its own keyboard machine, independent of the
+  // document's (`viewNav` is still dedicated to the rendered view).
   if (!active && !editor && indexList) {
     const command = listNav.handle(viewKeyOf(event, viewKey));
     setText(statusVim, listNav.pending);
@@ -3090,8 +3090,8 @@ window.addEventListener(
   },
   { passive: true },
 );
-// En los topes del scroll (o en documentos sin scroll) la rueda ya no produce
-// eventos `scroll`: se traduce en pasos del cursor de bloque hasta el primero/último.
+// At the scroll limits (or in documents without scroll) the wheel no longer produces
+// `scroll` events: it is translated into block cursor steps up to the first/last.
 let wheelAccum = 0;
 let wheelTime = 0;
 window.addEventListener(
@@ -3122,9 +3122,9 @@ window.addEventListener(
   },
   { passive: true },
 );
-// Fuera del callback del ResizeObserver: relayout cambia métricas/estilos de lo que
-// se observa y el navegador avisa «ResizeObserver loop completed with undelivered
-// notifications» (el overlay de Bun lo muestra como Runtime error).
+// Outside the ResizeObserver callback: relayout changes metrics/styles of what
+// is observed and the browser warns "ResizeObserver loop completed with undelivered
+// notifications" (the Bun overlay shows it as a Runtime error).
 let relayoutFrame = 0;
 const scheduleRelayout = () => {
   if (relayoutFrame) return;
@@ -3157,15 +3157,15 @@ if (initialPath) {
   void showIndex();
 }
 
-// Con la primera vista ya pintada, el editor se descarga en un hueco libre: al
-// pulsar `a` suele estar listo y el arranque no paga su análisis y evaluación.
+// With the first view already painted, the editor is downloaded in an idle slot: when
+// pressing `a` it's usually ready and startup doesn't pay for its parsing and evaluation.
 {
   const preload = () => void loadEditorModule().catch(() => undefined);
   if ("requestIdleCallback" in window) requestIdleCallback(preload, { timeout: 3000 });
   else setTimeout(preload, 500);
 }
 
-// Un aviso a la vista (todos van a la consola); `:config` recuerda de dónde se lee.
+// A warning to the user (all go to the console); `:config` reminds where it is read from.
 if (configWarnings.length > 0) {
   const more = configWarnings.length > 1 ? ` (+${configWarnings.length - 1} more, see the console)` : "";
   notify(`Config: ${configWarnings[0]}${more}`, "warn", 10000);

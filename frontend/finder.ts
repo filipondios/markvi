@@ -3,13 +3,13 @@ import { renderMarkdown } from "./render.ts";
 import { createSelector, highlight, type Selector } from "./selector.ts";
 
 export interface FinderOptions {
-  /** Lista actual de archivos `.md` (el orden se respeta si no hay consulta). */
+  /** Current list of `.md` files (order is preserved when there is no query). */
   list: () => Promise<string[]>;
-  /** Contenido crudo de un archivo, para la vista previa. */
+  /** Raw content of a file, for the preview. */
   read: (path: string) => Promise<string>;
-  /** Abre el archivo elegido con `Enter`. */
+  /** Opens the chosen file with `Enter`. */
   open: (path: string) => void;
-  /** Si se indica, sin coincidencias se ofrece crear el archivo con ese nombre. */
+  /** If given, when there are no matches, creating the file with that name is offered. */
   create?: (path: string) => void;
   title?: string;
   placeholder?: string;
@@ -21,7 +21,7 @@ export type Finder = Selector;
 
 interface Entry {
   path: string;
-  /** Fila «crear archivo»: el archivo aún no existe. */
+  /** "Create file" row: the file does not exist yet. */
   create?: boolean;
 }
 

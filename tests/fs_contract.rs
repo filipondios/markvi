@@ -1,5 +1,5 @@
-//! Contratos de filesystem y configuración del producto.
-//! Todo corre sobre directorios temporales; `example/` nunca se escribe.
+//! Filesystem and configuration contracts of the product.
+//! Everything runs on temporary directories; `example/` is never written.
 use markvi_server::{
     config,
     core::pure,
@@ -65,10 +65,10 @@ async fn list_markdown_ignores_hidden_and_escaping_symlinks() {
     temp.write("a.MD", "a");
     temp.write("b.md", "b");
     temp.write("sub/d.md", "d");
-    temp.write(".oculta.md", "x");
+    temp.write(".hidden.md", "x");
     temp.write("node_modules/x.md", "x");
-    temp.link("enlace.md", "/etc/passwd");
-    temp.link("roto.md", "no-existe");
+    temp.link("link.md", "/etc/passwd");
+    temp.link("broken.md", "no-exists");
     let mut listed = fs::list_markdown(temp.path()).await;
     listed.sort();
     assert_eq!(listed, vec!["a.MD", "b.md", "sub/d.md"]);
@@ -79,9 +79,9 @@ async fn resolve_file_traversal_and_hidden() {
     let temp = Temp::new();
     temp.write("c.txt", "c");
     temp.write("sub/c.md", "c");
-    temp.write(".oculta.md", "x");
+    temp.write(".hidden.md", "x");
     temp.write("node_modules/n.md", "x");
-    temp.link("enlace.md", "/etc/passwd");
+    temp.link("link.md", "/etc/passwd");
     let root = temp.path();
 
     assert_eq!(
@@ -89,10 +89,10 @@ async fn resolve_file_traversal_and_hidden() {
         root.join("c.txt").canonicalize().unwrap()
     );
     for path in [
-        "../secreto.md",
-        "sub/../../secreto.md",
+        "../secret.md",
+        "sub/../../secret.md",
         "/etc/passwd",
-        "enlace.md",
+        "link.md",
         ".",
     ] {
         assert_eq!(
@@ -101,7 +101,7 @@ async fn resolve_file_traversal_and_hidden() {
             "{path}"
         );
     }
-    for path in [".oculta.md", "node_modules/n.md", "nada.md", "sub"] {
+    for path in [".hidden.md", "node_modules/n.md", "nothing.md", "sub"] {
         assert_eq!(
             err(fs::resolve_file(root, Some(path)).await).0,
             404,
@@ -115,24 +115,24 @@ async fn resolve_file_traversal_and_hidden() {
 #[tokio::test]
 async fn resolve_writable_allows_missing_file_but_not_escaping_parent() {
     let temp = Temp::new();
-    temp.write("sub/nuevo.md", "x");
-    temp.write(".oculta.md", "x");
-    temp.link("enlace.md", "/etc/passwd");
-    temp.link("roto.md", "no-existe");
+    temp.write("sub/new.md", "x");
+    temp.write(".hidden.md", "x");
+    temp.link("link.md", "/etc/passwd");
+    temp.link("broken.md", "no-exists");
     let root = temp.path();
 
     assert_eq!(
-        fs::resolve_writable(root, Some("otra.md")).await.unwrap(),
-        root.join("otra.md")
+        fs::resolve_writable(root, Some("other.md")).await.unwrap(),
+        root.join("other.md")
     );
-    for path in ["../x.md", "/etc/x.md", "enlace.md", "roto.md"] {
+    for path in ["../x.md", "/etc/x.md", "link.md", "broken.md"] {
         assert_eq!(
             err(fs::resolve_writable(root, Some(path)).await).0,
             403,
             "{path}"
         );
     }
-    for path in [".oculta.md", "nada/x.md", "sub"] {
+    for path in [".hidden.md", "nothing/x.md", "sub"] {
         assert_eq!(
             err(fs::resolve_writable(root, Some(path)).await).0,
             404,
@@ -144,36 +144,36 @@ async fn resolve_writable_allows_missing_file_but_not_escaping_parent() {
 #[tokio::test]
 async fn resolve_new_checks_hidden_and_existing() {
     let temp = Temp::new();
-    temp.write("existe.md", "x");
+    temp.write("exists.md", "x");
     temp.write("sub/.cache/x.md", "x");
-    temp.link("enlace-fuera", "/etc");
-    temp.link("enlace-dentro", "sub");
-    temp.link("roto", "no-existe");
+    temp.link("link-outside", "/etc");
+    temp.link("link-inside", "sub");
+    temp.link("broken", "no-exists");
     let root = temp.path();
 
     for path in [
-        "nuevo.md",
-        "sub/nuevo.md",
-        "a/b/c/nuevo.md",
-        "enlace-dentro/n.md",
+        "new.md",
+        "sub/new.md",
+        "a/b/c/new.md",
+        "link-inside/n.md",
     ] {
         assert!(fs::resolve_new(root, Some(path)).await.is_ok(), "{path}");
     }
-    for path in ["existe.md", "sub", "roto"] {
+    for path in ["exists.md", "sub", "broken"] {
         assert_eq!(
             err(fs::resolve_new(root, Some(path)).await).0,
             409,
             "{path}"
         );
     }
-    for path in [".oculto.md", "sub/.cache/x.md", "node_modules/x.md"] {
+    for path in [".hidden.md", "sub/.cache/x.md", "node_modules/x.md"] {
         assert_eq!(
             err(fs::resolve_new(root, Some(path)).await).0,
             400,
             "{path}"
         );
     }
-    for path in ["../x.md", "/etc/x.md", "enlace-fuera/n.md"] {
+    for path in ["../x.md", "/etc/x.md", "link-outside/n.md"] {
         assert_eq!(
             err(fs::resolve_new(root, Some(path)).await).0,
             403,
@@ -185,12 +185,12 @@ async fn resolve_new_checks_hidden_and_existing() {
 #[tokio::test]
 async fn symlink_entries_and_unique_paths() {
     let temp = Temp::new();
-    temp.write("real.md", "# Destino\n");
+    temp.write("real.md", "# Destination\n");
     temp.write("realdir/a.md", "a");
     temp.link("link.md", "real.md");
     temp.link("linkdir", "realdir");
-    temp.link("txtlink.md", "datos.txt");
-    temp.write("datos.txt", "x");
+    temp.link("txtlink.md", "data.txt");
+    temp.write("data.txt", "x");
     let root = temp.path();
 
     let entries = fs::list_markdown_entries(root).await;
@@ -218,20 +218,20 @@ async fn symlink_entries_and_unique_paths() {
 #[tokio::test]
 async fn atomic_write_preserves_mode_and_leaves_no_temp() {
     let temp = Temp::new();
-    let target = temp.write("nota.md", "uno\n");
+    let target = temp.write("note.md", "one\n");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         for mode in [0o600, 0o640, 0o664, 0o755] {
             std::fs::set_permissions(&target, std::fs::Permissions::from_mode(mode)).unwrap();
-            fs::write_file_atomic(&target, "dos\ncon ñ y 😀\n")
+            fs::write_file_atomic(&target, "two\nwith ñ and 😀\n")
                 .await
                 .unwrap();
             let info = std::fs::metadata(&target).unwrap();
             assert_eq!(info.permissions().mode() & 0o7777, mode);
             assert_eq!(
                 std::fs::read_to_string(&target).unwrap(),
-                "dos\ncon ñ y 😀\n"
+                "two\nwith ñ and 😀\n"
             );
         }
     }
@@ -246,7 +246,7 @@ async fn atomic_write_preserves_mode_and_leaves_no_temp() {
 #[tokio::test]
 async fn atomic_write_failure_keeps_original_and_chmod_0444_succeeds() {
     let temp = Temp::new();
-    let target = temp.write("nota.md", "original");
+    let target = temp.write("note.md", "original");
     let directory_as_target = temp.path().join("sub");
     std::fs::create_dir(&directory_as_target).unwrap();
     assert!(fs::write_file_atomic(&directory_as_target, "x")
@@ -258,8 +258,8 @@ async fn atomic_write_failure_keeps_original_and_chmod_0444_succeeds() {
     {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&target, std::fs::Permissions::from_mode(0o444)).unwrap();
-        fs::write_file_atomic(&target, "editado").await.unwrap();
-        assert_eq!(std::fs::read_to_string(&target).unwrap(), "editado");
+        fs::write_file_atomic(&target, "edited").await.unwrap();
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "edited");
         let mode = std::fs::metadata(&target).unwrap().permissions().mode() & 0o7777;
         assert_eq!(mode, 0o444);
     }
@@ -268,19 +268,19 @@ async fn atomic_write_failure_keeps_original_and_chmod_0444_succeeds() {
 #[tokio::test]
 async fn exclusive_create_and_lock_queue() {
     let temp = Temp::new();
-    let target = temp.path().join("creado.md");
-    fs::create_file_exclusive(&target, "# hola\n")
+    let target = temp.path().join("created.md");
+    fs::create_file_exclusive(&target, "# hello\n")
         .await
         .unwrap();
-    assert_eq!(std::fs::read_to_string(&target).unwrap(), "# hola\n");
-    assert!(fs::create_file_exclusive(&target, "otro").await.is_err());
-    assert_eq!(std::fs::read_to_string(&target).unwrap(), "# hola\n");
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "# hello\n");
+    assert!(fs::create_file_exclusive(&target, "other").await.is_err());
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "# hello\n");
 
     let locks = fs::Locks::default();
     let order = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     for label in ["a", "b", "c"] {
         let order = order.clone();
-        fs::with_file_lock(&locks, "clave", async move {
+        fs::with_file_lock(&locks, "key", async move {
             order.lock().unwrap().push(label);
         })
         .await;
@@ -289,7 +289,7 @@ async fn exclusive_create_and_lock_queue() {
 }
 
 #[test]
-fn config_warnings_son_legibles() {
+fn config_warnings_are_readable() {
     let text = "theme = 'neon'\n[keymap.leader]\nf = 'bogus'\n[keymap.view]\nJ = 5\n";
     let (_, warnings) = config::parse_config(Some(text));
     let joined = warnings.join(" | ");
@@ -327,7 +327,7 @@ fn config_defaults_validation_and_path_precedence() {
     assert_eq!(config::parse_sequence("abcde"), None);
     assert_eq!(config::parse_sequence("\u{feff}"), None);
 
-    // `TS .length` cuenta UTF-16, no bytes: 40 CJK deben caber en el límite 64.
+    // `TS .length` counts UTF-16, not bytes: 40 CJK must fit within the 64 limit.
     let lhs = "日".repeat(40);
     let rhs = "語".repeat(40);
     let text = format!("[keymap.normal]\n\"{lhs}\" = \"{rhs}\"\n");
@@ -341,7 +341,7 @@ fn config_defaults_validation_and_path_precedence() {
 
     let env = vec![
         ("HOME".into(), "/home/u".into()),
-        ("XDG_CONFIG_HOME".into(), "relativa".into()),
+        ("XDG_CONFIG_HOME".into(), "relative".into()),
     ];
     assert_eq!(
         config::resolve_config_path(None, &env),
@@ -369,7 +369,7 @@ fn euid() -> Option<u32> {
 }
 
 #[tokio::test]
-async fn config_sin_home_no_carga_nada_ni_toca_tmp() {
+async fn config_without_home_loads_nothing_and_does_not_touch_tmp() {
     let path = config::resolve_config_path_with_home(None, &[], None);
     assert!(path.as_os_str().is_empty(), "{}", path.display());
     let loaded = config::load_config(&path).await;
@@ -377,7 +377,7 @@ async fn config_sin_home_no_carga_nada_ni_toca_tmp() {
     assert_eq!(loaded.warnings.len(), 1);
     assert!(loaded.warnings[0].contains("HOME"), "{:?}", loaded.warnings);
 
-    // Con HOME o con el home del sistema sigue resolviéndose bajo ~/.config.
+    // With HOME or the system home it still resolves under ~/.config.
     let env = vec![("HOME".to_string(), "/home/u".to_string())];
     assert_eq!(
         config::resolve_config_path_with_home(None, &env, None),
@@ -390,7 +390,7 @@ async fn config_sin_home_no_carga_nada_ni_toca_tmp() {
 }
 
 #[test]
-fn toml_roto_informa_linea_y_columna() {
+fn broken_toml_reports_line_and_column() {
     let (_, warnings) = config::parse_config(Some("theme = 'dark'\n\nfoo = = 3\n"));
     assert_eq!(warnings.len(), 1);
     assert!(
@@ -400,9 +400,9 @@ fn toml_roto_informa_linea_y_columna() {
 }
 
 #[tokio::test]
-async fn config_de_mas_de_1_mib_se_ignora_con_aviso() {
+async fn config_over_1_mib_is_ignored_with_warning() {
     let temp = Temp::new();
-    let big = temp.write("grande.toml", &format!("# {}\n", "x".repeat(1024 * 1024)));
+    let big = temp.write("big.toml", &format!("# {}\n", "x".repeat(1024 * 1024)));
     let loaded = config::load_config(&big).await;
     assert!(loaded.exists);
     assert_eq!(loaded.warnings.len(), 1);
@@ -420,7 +420,7 @@ async fn config_de_mas_de_1_mib_se_ignora_con_aviso() {
 
 #[cfg(unix)]
 #[tokio::test]
-async fn config_con_nombre_no_utf8_se_carga() {
+async fn config_with_non_utf8_name_is_loaded() {
     use std::os::unix::ffi::OsStringExt;
 
     let temp = Temp::new();
@@ -440,7 +440,7 @@ async fn config_con_nombre_no_utf8_se_carga() {
 
 #[tokio::test]
 async fn unreadable_config_is_not_reported_as_missing() {
-    // root puede leer archivos con modo 000.
+    // root can read files with mode 000.
     if euid() == Some(0) {
         return;
     }
@@ -464,18 +464,18 @@ async fn unreadable_config_is_not_reported_as_missing() {
 
 #[cfg(unix)]
 #[tokio::test]
-async fn nombres_no_utf8_se_omiten_del_listado() {
+async fn non_utf8_names_are_omitted_from_listing() {
     use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
     let temp = Temp::new();
     temp.write("ok.md", "ok");
-    temp.write("sub/dentro.md", "x");
-    // `café.md` en latin-1: no es direccionable por la API (daría 404).
+    temp.write("sub/inside.md", "x");
+    // Latin-1 bytes for a non-ASCII file name: not addressable via the API (would return 404).
     std::fs::write(temp.path().join(OsStr::from_bytes(b"caf\xe9.md")), "x").unwrap();
-    // Un directorio no UTF-8 se omite con todo su subárbol.
+    // A non-UTF-8 directory is omitted along with its entire subtree.
     let bad_dir = temp.path().join(OsStr::from_bytes(b"d\xffir"));
     std::fs::create_dir(&bad_dir).unwrap();
-    std::fs::write(bad_dir.join("hijo.md"), "x").unwrap();
+    std::fs::write(bad_dir.join("child.md"), "x").unwrap();
 
     let listed = fs::list_markdown(temp.path()).await;
-    assert_eq!(listed, vec!["ok.md".to_string(), "sub/dentro.md".to_string()]);
+    assert_eq!(listed, vec!["ok.md".to_string(), "sub/inside.md".to_string()]);
 }
