@@ -63,6 +63,11 @@ impl IntoResponse for ApiError {
                     (403, "No permission to access the file.".to_string())
                 }
                 Some(21) => (400, "The path is not a file.".to_string()),
+                Some(36) => (400, "The file or folder name is too long.".to_string()),
+                Some(40) => (
+                    400,
+                    "Too many levels of symbolic links.".to_string(),
+                ),
                 Some(17) => (
                     409,
                     "A file or folder already exists at that path.".to_string(),
@@ -964,6 +969,18 @@ mod tests {
         match error {
             ApiError::Http(status, _) => status,
             other => panic!("error inesperado: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn errores_de_nombre_invalido_son_400() {
+        for (errno, text) in [(36, "too long"), (40, "symbolic links")] {
+            let response = ApiError::Io(std::io::Error::from_raw_os_error(errno)).into_response();
+            assert_eq!(response.status(), 400, "errno {errno}");
+            let body = futures_util::FutureExt::now_or_never(to_bytes(response.into_body(), 4096))
+                .unwrap()
+                .unwrap();
+            assert!(String::from_utf8_lossy(&body).contains(text), "errno {errno}");
         }
     }
 
