@@ -15,7 +15,7 @@ import {
 const lex = (source: string) =>
   new Marked().lexer(source) as unknown as LineToken[];
 
-test("calcula posiciones de línea con LF y CRLF", () => {
+test("computes line positions with LF and CRLF", () => {
   expect(lineStarts("a\nb\nc")).toEqual([0, 2, 4]);
   expect(lineAtOffset(lineStarts("a\nb\nc"), 0)).toBe(1);
   expect(lineAtOffset(lineStarts("a\nb\nc"), 2)).toBe(2);
@@ -24,18 +24,18 @@ test("calcula posiciones de línea con LF y CRLF", () => {
   expect(lineAtOffset(lineStarts("a\r\nb\r\n"), 4)).toBe(2);
 });
 
-test("anota bloques, listas anidadas, citas, código y tablas", () => {
-  const source = `# Título
+test("annotates blocks, nested lists, quotes, code and tables", () => {
+  const source = `# Title
 
-Párrafo uno
-con dos líneas.
+Paragraph one
+with two lines.
 
 - item a
 - item b
-  - anidado
+  - nested
 
-> cita
-> dos
+> quote
+> two
 
 \`\`\`ts
 const x = 1;
@@ -86,11 +86,11 @@ const x = 1;
   expect([html?.line, html?.endLine]).toEqual([23, 23]);
 });
 
-test("anota listas anidadas dentro de una lista larga", () => {
-  const source = `- uno
-  - dos
-    - tres
-- cuatro
+test("annotates nested lists inside a long list", () => {
+  const source = `- one
+  - two
+    - three
+- four
 `;
   const tokens = lex(source);
   annotateTokenLines(tokens, source);
@@ -106,7 +106,7 @@ test("anota listas anidadas dentro de una lista larga", () => {
   ]).toEqual([4, 4]);
 });
 
-test("elige el bloque correcto arriba, abajo, en un hueco y sin mapa", () => {
+test("chooses the right block above, below, in a gap and without a map", () => {
   const blocks = [
     { line: 1, endLine: 2, top: 0, bottom: 20 },
     { line: 10, endLine: 20, top: 30, bottom: 100 },
@@ -121,7 +121,7 @@ test("elige el bloque correcto arriba, abajo, en un hueco y sin mapa", () => {
   expect(pickBlockIndex(blocks, 65)).toBe(1);
 });
 
-test("interpola la línea y recorta fuera del bloque", () => {
+test("interpolates the line and clamps outside the block", () => {
   const block = { line: 10, endLine: 20, top: 100, bottom: 200 };
   expect(interpolateLine(block, 100)).toBe(10);
   expect(interpolateLine(block, 150)).toBe(15);
@@ -131,7 +131,7 @@ test("interpola la línea y recorta fuera del bloque", () => {
   expect(interpolateLine({ ...block, bottom: 100 }, 150)).toBe(10);
 });
 
-test("el bloque anidado gana al contenedor en la misma altura", () => {
+test("the nested block wins over the container at the same height", () => {
   const blocks = [
     { line: 1, endLine: 10, top: 0, bottom: 100 },
     { line: 1, endLine: 1, top: 0, bottom: 10 },
@@ -141,8 +141,8 @@ test("el bloque anidado gana al contenedor en la misma altura", () => {
   expect(interpolateLine(blocks[2]!, 25)).toBe(5);
 });
 
-test("cuenta las líneas de un front matter antes del contenido", () => {
-  const source = `---\ntitle: Hola\n---\n\n# Título\n\nTexto\n`;
+test("counts the lines of a front matter before the content", () => {
+  const source = `---\ntitle: Hello\n---\n\n# Title\n\nText\n`;
   const tokens = lex(source);
   annotateTokenLines(tokens, source);
   const heading = tokens.filter((token) => token.type === "heading").at(-1);
@@ -151,19 +151,19 @@ test("cuenta las líneas de un front matter antes del contenido", () => {
   expect([paragraph?.line, paragraph?.endLine]).toEqual([7, 7]);
 });
 
-test("splitFrontMatter: quita el bloque y respeta los casos límite", () => {
+test("splitFrontMatter: removes the block and handles edge cases", () => {
   expect(splitFrontMatter("---\ntitle: A\n---\n# T\n")).toBe("# T\n");
   expect(splitFrontMatter("---\r\ntitle: A\r\n---\r\n# T\r\n")).toBe("# T\r\n");
   expect(splitFrontMatter("---\ntitle: A\n...\n# T\n")).toBe("# T\n");
   expect(splitFrontMatter("---\ntitle: A\n---\n")).toBe("");
-  // Sin cierre, o con algo antes del `---`: es una línea horizontal.
+  // Without closing, or with something before the `---`: it is a horizontal rule.
   expect(splitFrontMatter("---\ntitle: A\n")).toBe("---\ntitle: A\n");
-  expect(splitFrontMatter("Texto\n\n---\n---\n")).toBe("Texto\n\n---\n---\n");
+  expect(splitFrontMatter("Text\n\n---\n---\n")).toBe("Text\n\n---\n---\n");
   expect(splitFrontMatter("---\nA\n---\n---\n")).toBe("---\n");
 });
 
-test("anota listas y citas con finales de línea CRLF", () => {
-  const source = "# T\r\n\r\n- uno\r\n- dos\r\n\r\n> cita\r\n> dos\r\n";
+test("annotates lists and quotes with CRLF line endings", () => {
+  const source = "# T\r\n\r\n- one\r\n- two\r\n\r\n> quote\r\n> two\r\n";
   const tokens = lex(source);
   annotateTokenLines(tokens, source);
   const list = tokens.find((token) => token.type === "list");
@@ -176,12 +176,12 @@ test("anota listas y citas con finales de línea CRLF", () => {
   expect([quote?.line, quote?.endLine]).toEqual([6, 7]);
 });
 
-test("un token `footnotes` (marked-footnote) no desplaza las líneas del resto", () => {
-  const source = "# Título\n\nTexto.\n\n## Footnotes\n\nFin.\n";
+test("a `footnotes` token (marked-footnote) does not shift the lines of the rest", () => {
+  const source = "# Title\n\nText.\n\n## Footnotes\n\nEnd.\n";
   const marked = new Marked();
   marked.use(markedFootnote());
   const tokens = marked.lexer(source) as unknown as LineToken[];
-  // El plugin antepone un token con un `raw` que no está en el documento.
+  // The plugin prepends a token with a `raw` that is not in the document.
   expect(tokens[0]!.type).toBe("footnotes");
 
   annotateTokenLines(tokens, source);
@@ -196,18 +196,18 @@ test("un token `footnotes` (marked-footnote) no desplaza las líneas del resto",
   ]);
 });
 
-test("un `raw` que no aparece en el texto no avanza el cursor", () => {
+test("a `raw` that does not appear in the text does not advance the cursor", () => {
   const tokens: LineToken[] = [
-    { type: "paragraph", raw: "uno\n\n" },
-    { type: "ghost", raw: "no está en el texto" },
-    { type: "paragraph", raw: "dos" },
+    { type: "paragraph", raw: "one\n\n" },
+    { type: "ghost", raw: "not in the text" },
+    { type: "paragraph", raw: "two" },
   ];
-  annotateTokenLines(tokens, "uno\n\ndos");
+  annotateTokenLines(tokens, "one\n\ntwo");
   expect(tokens.map((token) => token.line)).toEqual([1, 3, 3]);
 });
 
-test("el front matter no desplaza las líneas aunque repita el texto del primer bloque", () => {
-  const source = "---\ntitle: Hola\ntags:\n  - todo\n---\nHola\n\n- todo\n\n# Final\n";
+test("the front matter does not shift the lines even if it repeats the text of the first block", () => {
+  const source = "---\ntitle: Hello\ntags:\n  - todo\n---\nHello\n\n- todo\n\n# End\n";
   const body = splitFrontMatter(source);
   const tokens = lex(body);
   annotateTokenLines(tokens, source, source.length - body.length);
@@ -222,8 +222,8 @@ test("el front matter no desplaza las líneas aunque repita el texto del primer 
   ]);
 });
 
-test("el front matter con CRLF tampoco desplaza las líneas", () => {
-  const source = "---\r\ntitle: Hola\r\n---\r\nHola\r\n\r\n# Final\r\n";
+test("the front matter with CRLF does not shift the lines either", () => {
+  const source = "---\r\ntitle: Hello\r\n---\r\nHello\r\n\r\n# End\r\n";
   const body = splitFrontMatter(source);
   const tokens = lex(body);
   annotateTokenLines(tokens, source, source.length - body.length);

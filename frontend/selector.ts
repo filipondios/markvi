@@ -1,59 +1,59 @@
-// Selector modal genérico, al estilo Telescope: una lista con búsqueda difusa,
-// preview opcional y una acción al elegir. Lo usan el buscador de archivos, los
-// archivos recientes, el índice del documento (TOC) y la búsqueda de texto.
+// Generic modal selector, Telescope style: a list with fuzzy search,
+// optional preview and an action on selection. It is used by the file finder, the
+// recent files, the document index (TOC) and the text search.
 
 import { fuzzySearchItems, type FuzzyItemResult } from "./fuzzy.ts";
 
 export interface SelectorItem<T = unknown> {
-  /** Clave estable para cachear el preview. */
+  /** Stable key for caching the preview. */
   key: string;
-  /** Texto visible y base de la búsqueda. */
+  /** Visible text and base of the search. */
   label: string;
-  /** Texto alternativo para la búsqueda (por defecto, `label`). */
+  /** Alternative text for the search (defaults to `label`). */
   search?: string;
   data: T;
 }
 
-/** Resultado de una búsqueda remota: el elemento y los índices a resaltar en `label`. */
+/** Result of a remote search: the item and the indices to highlight in `label`. */
 export interface SelectorMatch<T> {
   item: SelectorItem<T>;
   positions: readonly number[];
 }
 
 export interface SelectorOptions<T> {
-  /** Etiqueta accesible del diálogo. */
+  /** Accessible label of the dialog. */
   title: string;
   placeholder: string;
-  /** Etiqueta accesible de la lista. */
+  /** Accessible label of the list. */
   listLabel: string;
-  /** Pista de teclas del pie. */
+  /** Key hint in the footer. */
   hint: string;
-  /** Mensaje cuando no hay elementos o no hay coincidencias. */
+  /** Message when there are no items or no matches. */
   empty: string | ((query: string) => string);
   items: () => Promise<readonly SelectorItem<T>[]> | readonly SelectorItem<T>[];
   /**
-   * Búsqueda remota (p. ej. en el servidor): sustituye al filtrado difuso local.
-   * Se llama con retraso al escribir y se cancela con `signal` si llega otra
-   * consulta. Con la consulta vacía no se llama y la lista queda vacía.
+   * Remote search (e.g. on the server): replaces the local fuzzy filtering.
+   * It is called with a delay while typing and cancelled with `signal` if another
+   * query arrives. With an empty query it is not called and the list stays empty.
    */
   query?: (
     query: string,
     signal: AbortSignal,
   ) => Promise<readonly SelectorMatch<T>[]> | readonly SelectorMatch<T>[];
-  /** Fila que se ofrece cuando no hay coincidencias (p. ej. «crear archivo»). */
+  /** Row offered when there are no matches (e.g. "create file"). */
   fallback?: (query: string) => SelectorItem<T> | undefined;
-  /** Lista más ancha y preview más estrecho, para filas con mucho texto. */
+  /** Wider list and narrower preview, for rows with a lot of text. */
   wide?: boolean;
-  /** Índice que debe quedar seleccionado al abrir (por defecto, el primero). */
+  /** Index that must be selected on open (defaults to the first). */
   initial?: (items: readonly SelectorItem<T>[]) => number;
-  /** Renderiza una fila; `positions` son los índices coincidentes en `label`. */
+  /** Renders a row; `positions` are the matching indices in `label`. */
   renderItem: (item: SelectorItem<T>, positions: readonly number[]) => Node;
-  /** Preview opcional; se llama con retraso al cambiar la selección. */
+  /** Optional preview; called with a delay when the selection changes. */
   preview?: (item: SelectorItem<T>) => Promise<Node | string> | Node | string;
   previewTitle?: (item: SelectorItem<T>) => string;
-  /** Clave de la caché del preview (por defecto, `item.key`): varias filas pueden compartir uno. */
+  /** Preview cache key (defaults to `item.key`): several rows can share one. */
   previewKey?: (item: SelectorItem<T>) => string;
-  /** Se llama tras mostrar el preview, ya dentro del DOM (para resaltar o desplazar). */
+  /** Called after showing the preview, already inside the DOM (to highlight or scroll). */
   afterPreview?: (item: SelectorItem<T>, body: HTMLElement) => void;
   choose: (item: SelectorItem<T>) => void;
   count?: (shown: number, total: number) => string;
@@ -66,13 +66,13 @@ export interface Selector {
 }
 
 const PREVIEW_DELAY = 90;
-// Filas que se crean de una vez. Con miles de resultados, crear todas (cada una con
-// sus nodos y listeners) tardaba más de 150 ms por pulsación; el resto se añade al
-// acercarse al final de la lista o al seleccionar una fila más lejana.
+// Rows created at once. With thousands of results, creating them all (each with
+// its nodes and listeners) took more than 150 ms per keystroke; the rest are added when
+// approaching the end of the list or selecting a farther row.
 const ROW_BATCH = 80;
 const REMOTE_DELAY = 140;
 
-// Cada selector necesita ids propios: hay varios en la página a la vez.
+// Each selector needs its own ids: there are several on the page at once.
 let selectorCount = 0;
 
 function element<K extends keyof HTMLElementTagNameMap>(
@@ -86,7 +86,7 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** Resalta en `text` los índices de `positions` con `<mark>`. */
+/** Highlights in `text` the indices in `positions` with `<mark>`. */
 export function highlight(text: string, positions: readonly number[]): DocumentFragment {
   const fragment = document.createDocumentFragment();
   const matched = new Set(positions);
@@ -196,7 +196,7 @@ export function createSelector<T>(options: SelectorOptions<T>): Selector {
     return item;
   }
 
-  /** Crea las filas pendientes hasta `upTo` (sin incluir). */
+  /** Creates the pending rows up to `upTo` (exclusive). */
   function appendRows(upTo: number) {
     const end = Math.min(upTo, results.length);
     if (end <= rendered) return;
@@ -419,7 +419,7 @@ export function createSelector<T>(options: SelectorOptions<T>): Selector {
 
   input.addEventListener("input", () => updateResults(true));
 
-  // Un solo listener para todas las filas (en vez de dos por fila).
+  // A single listener for all rows (instead of two per row).
   const rowIndex = (event: Event) => {
     const row = event.target instanceof Element ? event.target.closest<HTMLElement>(".finder-result") : null;
     return row && list.contains(row) ? Number(row.dataset.index) : -1;
@@ -450,7 +450,7 @@ export function createSelector<T>(options: SelectorOptions<T>): Selector {
     close();
   });
 
-  // Los enlaces de la vista previa no deben navegar mientras el modal está abierto.
+  // Preview links must not navigate while the modal is open.
   previewBody.addEventListener("click", (event) => {
     if (event.target instanceof Element && event.target.closest("a")) event.preventDefault();
   });

@@ -8,18 +8,18 @@ const blocks: BlockBox[] = [
   { line: 5, endLine: 8, top: 340, bottom: 500 },
 ];
 
-test("elige el primer y último bloque en los límites de scroll", () => {
+test("picks the first and last block at the scroll limits", () => {
   expect(readingBlockIndex(blocks, 130, 0, 900)).toBe(0);
   expect(readingBlockIndex(blocks, 800, 900, 900)).toBe(2);
 });
 
-test("fuerza el primer/último bloque en los topes aunque la referencia caiga más abajo/arriba", () => {
+test("forces the first/last block at the limits even if the reference falls below/above", () => {
   expect(readingBlockIndex(blocks, 450, 0, 900)).toBe(0);
   expect(readingBlockIndex(blocks, 120, 900, 900)).toBe(2);
   expect(readingBlockIndex(blocks, 450, 450, 900)).toBe(2);
 });
 
-test("la referencia de lectura baja progresivamente en el tramo final del scroll", () => {
+test("the reading reference goes down progressively in the final stretch of scroll", () => {
   const reference = 300;
   const viewportBottom = 900;
   const maxScroll = 3000;
@@ -36,11 +36,11 @@ test("la referencia de lectura baja progresivamente en el tramo final del scroll
   expect(samples.every((value, index) => index === 0 || value > samples[index - 1]!)).toBe(true);
 });
 
-test("para documentos sin scroll usa la línea de referencia geométrica", () => {
+test("for documents without scroll uses the geometric reference line", () => {
   expect(readingBlockIndex(blocks, 250, 0, 0)).toBe(1);
 });
 
-test("mantiene cursor explícito aunque el scroll esté topado", () => {
+test("keeps the cursor explicit even when scroll is at the limit", () => {
   const cursor = createReadingCursor();
   cursor.sync(blocks, 50, 0, 900);
   expect(cursor.index).toBe(0);
@@ -50,7 +50,7 @@ test("mantiene cursor explícito aunque el scroll esté topado", () => {
   expect(cursor.move(-2, blocks, 900, 900, 900)).toBe(0);
 });
 
-test("mueve el cursor en un documento corto aunque no exista scroll", () => {
+test("moves the cursor in a short document even when there is no scroll", () => {
   const shortBlocks: BlockBox[] = [
     { line: 1, endLine: 1, top: 80, bottom: 110 },
     { line: 3, endLine: 3, top: 150, bottom: 180 },
@@ -62,7 +62,7 @@ test("mueve el cursor en un documento corto aunque no exista scroll", () => {
   expect(cursor.move(-1, shortBlocks, 170, 0, 0)).toBe(1);
 });
 
-test("re-sincroniza rueda/barra y maneja mapas vacíos", () => {
+test("re-syncs wheel/bar and handles empty maps", () => {
   const cursor = createReadingCursor();
   expect(cursor.sync(blocks, 240, 200, 900)).toBe(1);
   expect(cursor.sync([], 240, 200, 900)).toBe(-1);

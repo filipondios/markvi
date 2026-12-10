@@ -1,14 +1,14 @@
-// Vocabulario de comandos ex compartido por el editor Vim y la vista: los
-// alias, el nombre canónico y el `!` de fuerza viven aquí una sola vez.
+// Ex command vocabulary shared by the Vim editor and the view: the
+// aliases, the canonical name and the force `!` live here only once.
 
 export const FILE_COMMANDS = ["edit", "mv", "rm"] as const;
 export type FileCommandName = (typeof FILE_COMMANDS)[number];
 
 export interface FileCommand {
   name: FileCommandName;
-  /** Argumento sin el `!` inicial ni espacios. */
+  /** Argument without the leading `!` or spaces. */
   arg: string;
-  /** Se escribió `!` (p. ej. `:rm!`, `:e! nuevo`). */
+  /** A `!` was written (e.g. `:rm!`, `:e! new`). */
   force: boolean;
 }
 
@@ -30,7 +30,7 @@ export const EX_ALIASES: Record<string, string> = {
   config: "config",
 };
 
-/** `!` al principio o al final del argumento (`:rm!`, `:e nuevo!`). */
+/** `!` at the start or end of the argument (`:rm!`, `:e new!`). */
 export function parseForce(raw: string): { force: boolean; argument: string } {
   const text = raw.trim();
   const leading = text.startsWith("!");

@@ -1,6 +1,6 @@
-// Navegación estilo Vim en la vista renderizada. Es una máquina de estados
-// pura: recibe teclas y devuelve comandos. El DOM, el scroll y los modales
-// viven en `app.ts`, así que esto se puede probar sin navegador.
+// Vim-style navigation in the rendered view. It is a pure state
+// machine: it receives keys and returns commands. The DOM, the scroll and the modals
+// live in `app.ts`, so this can be tested without a browser.
 
 import { createCountState, isPlainControl, isPlainKey, type ViewKey } from "./keynav.ts";
 
@@ -23,7 +23,7 @@ export type ViewCommand =
   | { type: "cancel" };
 
 export interface ViewNav {
-  /** Texto pendiente para la barra de estado, p. ej. `5`, `g` o `2g`. */
+  /** Pending text for the status bar, e.g. `5`, `g` or `2g`. */
   readonly pending: string;
   handle(input: ViewKey): ViewCommand | undefined;
   reset(): void;
@@ -54,7 +54,7 @@ export function createViewNav(): ViewNav {
             return { type: "history", direction: -1 };
           case "i":
             return { type: "history", direction: 1 };
-          // Como en Vim, `Ctrl-^` y `Ctrl-6` saltan al archivo anterior.
+          // As in Vim, `Ctrl-^` and `Ctrl-6` jump to the previous file.
           case "^":
           case "6":
             return { type: "alternate" };
@@ -63,8 +63,8 @@ export function createViewNav(): ViewNav {
         }
       }
 
-      // Una secuencia pendiente consume la siguiente tecla, aunque sea un
-      // dígito: `g0` no es un contador.
+      // A pending sequence consumes the next key, even if it is a
+      // digit: `g0` is not a count.
       if (state.prefix) {
         const current = state.prefix;
         const n = state.take();

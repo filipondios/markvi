@@ -1,45 +1,45 @@
 import { expect, test } from "bun:test";
 import { extractHeadings, plainText } from "./toc.ts";
 
-test("extrae encabezados ATX y setext con sus líneas", () => {
-  const source = `# Uno
+test("extracts ATX and setext headings with their lines", () => {
+  const source = `# One
 
-Texto
+Text
 
-## Dos
+## Two
 
-Más
+More
 
-Tres
+Three
 ====
 
-### Tres punto uno
+### Three point one
 
-Final
+End
 `;
   const headings = extractHeadings(source);
   expect(headings.map((heading) => [heading.level, heading.text, heading.line])).toEqual([
-    [1, "Uno", 1],
-    [2, "Dos", 5],
-    [1, "Tres", 9],
-    [3, "Tres punto uno", 12],
+    [1, "One", 1],
+    [2, "Two", 5],
+    [1, "Three", 9],
+    [3, "Three point one", 12],
   ]);
 });
 
-test("ignora los encabezados dentro de bloques de código", () => {
+test("ignores headings inside code blocks", () => {
   const source = `# Real
 
 \`\`\`md
-# Falso
+# False
 \`\`\`
 
-## Otra
+## Other
 `;
   const headings = extractHeadings(source);
-  expect(headings.map((heading) => heading.text)).toEqual(["Real", "Otra"]);
+  expect(headings.map((heading) => heading.text)).toEqual(["Real", "Other"]);
 });
 
-test("calcula el final de cada sección por nivel", () => {
+test("computes the end of each section by level", () => {
   const source = `# A
 
 ## B
@@ -60,16 +60,16 @@ test("calcula el final de cada sección por nivel", () => {
   ]);
 });
 
-test("limpia el marcado inline del título", () => {
-  expect(plainText("**Hola** y [mundo](https://x) `code`")).toBe("Hola y mundo code");
-  expect(plainText("![alt](img.png) título")).toBe("alt título");
+test("cleans the inline markup from the title", () => {
+  expect(plainText("**Hello** and [world](https://x) `code`")).toBe("Hello and world code");
+  expect(plainText("![alt](img.png) title")).toBe("alt title");
 });
 
-test("funciona con finales de línea CRLF", () => {
-  const source = "# Uno\r\n\r\n## Dos\r\n";
+test("works with CRLF line endings", () => {
+  const source = "# One\r\n\r\n## Two\r\n";
   const headings = extractHeadings(source);
   expect(headings.map((heading) => [heading.text, heading.line])).toEqual([
-    ["Uno", 1],
-    ["Dos", 3],
+    ["One", 1],
+    ["Two", 3],
   ]);
 });

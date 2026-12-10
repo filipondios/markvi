@@ -1,9 +1,9 @@
-// Tipos y valores por omisión de la configuración. No importa nada de Node ni de
-// Bun: el cliente (navegador) los comparte con el servidor.
+// Config types and default values. Imports nothing from Node or Bun: the client
+// (browser) shares them with the server.
 
 export type Theme = "auto" | "light" | "dark";
 
-/** Acciones de la tecla líder. Un valor que empieza por `:` ejecuta ese comando ex. */
+/** Leader key actions. A value starting with `:` runs that ex command. */
 export const LEADER_ACTIONS = [
   "find",
   "grep",
@@ -16,9 +16,9 @@ export const LEADER_ACTIONS = [
 export type LeaderAction = (typeof LEADER_ACTIONS)[number];
 
 export interface LeaderBinding {
-  /** Teclas que siguen a la líder, p. ej. `["f"]`. */
+  /** Keys that follow the leader, e.g. `["f"]`. */
   keys: string[];
-  /** Una de `LEADER_ACTIONS` o un comando ex (`:e diario.md`). */
+  /** One of `LEADER_ACTIONS` or an ex command (`:e daily.md`). */
   action: string;
 }
 
@@ -46,32 +46,33 @@ export const DEFAULT_EDITOR: EditorOptions = {
 };
 
 export interface Config {
-  /** Tecla líder (valor de `KeyboardEvent.key`). */
+  /** Leader key (value of `KeyboardEvent.key`). */
   leader: string;
   theme: Theme;
-  /** Valor CSS de `font-family` para el texto monoespaciado, o `null` para el de serie. */
+  /** CSS value of `font-family` for monospaced text, or `null` for the default one. */
   font: string | null;
   editor: EditorOptions;
-  /** Atajos de la líder, ya fusionados con los de serie. */
+  /** Leader shortcuts, already merged with the default ones. */
   leaderBindings: LeaderBinding[];
-  /** Tecla pulsada → tecla que recibe la vista renderizada. */
+  /** Key pressed → key received by the rendered view. */
   viewRemap: Record<string, string>;
-  /** Mapeos del editor (`Vim.map`). */
+  /** Editor mappings (`Vim.map`). */
   vimMappings: VimMapping[];
-  /** Extras de render opcionales, activados por omisión. */
+  /** Optional render extras, enabled by default. */
   render: RenderExtras;
 }
 
 export interface RenderExtras {
-  /** Notas al pie GFM (`[^1]` → referencia y sección de notas). */
+  /** GFM footnotes (`[^1]` → reference and notes section). */
   footnotes: boolean;
-  /** Alertas de GitHub (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`). */
+  /** GitHub alerts (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`). */
   alerts: boolean;
-  /** Front matter YAML inicial (`--- … ---`): se separa y no se renderiza. */
+  /** Leading YAML front matter (`--- … ---`): it is separated and not rendered. */
   frontmatter: boolean;
   /**
-   * Cargar imágenes (y otros recursos) de otros sitios. Desactivado por omisión:
-   * un `.md` ajeno no debe poder hacer peticiones externas (rastreo, IP) al abrirse.
+   * Load images (and other resources) from other sites. Disabled by default:
+   * a third-party `.md` must not be able to make external requests (tracking, IP)
+   * when opened.
    */
   remoteimages: boolean;
 }
@@ -95,7 +96,7 @@ export const DEFAULT_LEADER_BINDINGS: readonly LeaderBinding[] = [
   { keys: ["x"], action: "close" },
 ];
 
-/** Extras que empiezan desactivados porque abren una superficie de ataque. */
+/** Extras that start disabled because they open an attack surface. */
 const OFF_BY_DEFAULT: readonly (keyof RenderExtras)[] = ["remoteimages"];
 
 function defaultRenderExtras(): RenderExtras {

@@ -3,7 +3,7 @@ import { normalizePath } from "../shared/paths.ts";
 import { createDocs, indexFolders } from "./model.ts";
 import { createIndexState, reconcileIndexState } from "./state.ts";
 
-test("normalizePath tolera separadores y prefijos de ruta", () => {
+test("normalizePath tolerates separators and path prefixes", () => {
   expect(normalizePath("a/b.md")).toBe("a/b.md");
   expect(normalizePath("a\\b.md")).toBe("a/b.md");
   expect(normalizePath("./a.md")).toBe("a.md");
@@ -11,65 +11,65 @@ test("normalizePath tolera separadores y prefijos de ruta", () => {
   expect(normalizePath("")).toBe("");
 });
 
-test("createDocs: orden estable, sin duplicados y con carpeta y nombre", () => {
+test("createDocs: stable order, no duplicates and with folder and name", () => {
   const docs = createDocs(["b.md", "a/b.md", "a.md", "b.md", "a\\c.md"]);
   expect(docs.map((doc) => doc.path)).toEqual(["a.md", "a/b.md", "a/c.md", "b.md"]);
   expect(docs[1]).toEqual({ path: "a/b.md", dir: "a", name: "b.md" });
   expect(docs[0]!.dir).toBe("");
 });
 
-test("indexFolders devuelve todos los ancestros sin la raíz", () => {
+test("indexFolders returns all ancestors without the root", () => {
   expect(indexFolders(["a/b/c.md", "d.md", "a/x.md"])).toEqual(
     new Set(["a", "a/b"]),
   );
   expect(indexFolders(["d.md"])).toEqual(new Set());
 });
 
-test("la selección sobrevive a un refresco que reordena los documentos", () => {
+test("the selection survives a refresh that reorders the documents", () => {
   const state = { ...createIndexState(), selectedPath: "a/b.md" };
   const next = reconcileIndexState(state, ["z.md", "a/b.md", "a.md"]);
   expect(next.selectedPath).toBe("a/b.md");
   expect(reconcileIndexState(state, ["a/b.md", "a.md", "z.md"]).selectedPath).toBe("a/b.md");
 });
 
-test("la selección desaparecida salta al documento cercano: hermano, ancestro, raíz, null", () => {
-  const files = ["a/uno.md", "a/sub/dos.md", "raiz.md", "b.md"];
-  const base = { ...createIndexState(), selectedPath: "a/sub/dos.md" };
+test("the missing selection jumps to the nearby document: sibling, ancestor, root, null", () => {
+  const files = ["a/one.md", "a/sub/two.md", "root.md", "b.md"];
+  const base = { ...createIndexState(), selectedPath: "a/sub/two.md" };
 
-  // Hermano de la misma carpeta.
-  expect(reconcileIndexState(base, ["a/uno.md", "raiz.md"]).selectedPath).toBe("a/uno.md");
+  // Sibling in the same folder.
+  expect(reconcileIndexState(base, ["a/one.md", "root.md"]).selectedPath).toBe("a/one.md");
 
-  // Sin hermanos: el primero de la carpeta ancestro.
+  // No siblings: the first in the ancestor folder.
   expect(
-    reconcileIndexState(base, ["raiz.md", "a/otro.md"]).selectedPath,
-  ).toBe("a/otro.md");
+    reconcileIndexState(base, ["root.md", "a/other.md"]).selectedPath,
+  ).toBe("a/other.md");
 
-  // Sin carpeta ancestro con documentos: el primero global (orden por ruta).
-  expect(reconcileIndexState(base, ["raiz.md", "b.md"]).selectedPath).toBe("b.md");
+  // No ancestor folder with documents: the first global one (ordered by path).
+  expect(reconcileIndexState(base, ["root.md", "b.md"]).selectedPath).toBe("b.md");
 
-  // Sin documentos: null.
+  // No documents: null.
   expect(reconcileIndexState(base, []).selectedPath).toBeNull();
   expect(reconcileIndexState({ ...base, selectedPath: null }, files).selectedPath).toBeNull();
 });
 
-test("el foco se conserva si el nodo existe; si no, sube a la carpeta padre válida", () => {
+test("the focus is kept if the node exists; otherwise it goes up to the valid parent folder", () => {
   const files = ["a/b.md", "c.md"];
   const base = { ...createIndexState(), focusedNodeId: "a/b.md" };
   expect(reconcileIndexState(base, files).focusedNodeId).toBe("a/b.md");
 
-  // El documento desapareció pero su carpeta sigue: foco en la carpeta.
+  // The document disappeared but its folder remains: focus on the folder.
   expect(reconcileIndexState(base, ["a/x.md"]).focusedNodeId).toBe("a");
 
-  // Tampoco queda la carpeta: sube hasta una carpeta válida o null.
+  // The folder is gone too: go up to a valid folder or null.
   expect(reconcileIndexState(base, ["c.md"]).focusedNodeId).toBeNull();
   expect(
     reconcileIndexState({ ...base, focusedNodeId: "a/b/c.md" }, ["a/x.md"]).focusedNodeId,
   ).toBe("a");
 });
 
-test("la reconciliación no toca el filtro ni la vista", () => {
-  const state = { ...createIndexState(), filter: "notas", view: "list" as const };
+test("reconciliation does not touch the filter or the view", () => {
+  const state = { ...createIndexState(), filter: "notes", view: "list" as const };
   const next = reconcileIndexState(state, ["a.md"]);
-  expect(next.filter).toBe("notas");
+  expect(next.filter).toBe("notes");
   expect(next.view).toBe("list");
 });

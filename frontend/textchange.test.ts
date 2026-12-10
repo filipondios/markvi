@@ -5,42 +5,42 @@ const apply = (source: string, change: ReturnType<typeof minimalTextChange>) =>
   source.slice(0, change.from) + change.insert + source.slice(change.to);
 
 describe("minimalTextChange", () => {
-  test("no cambia rangos cuando el texto es igual", () => {
-    expect(minimalTextChange("texto", "texto")).toEqual({
+  test("does not change ranges when the text is the same", () => {
+    expect(minimalTextChange("words", "words")).toEqual({
       from: 5,
       to: 5,
       insert: "",
     });
   });
 
-  test("limita el reemplazo a la parte que cambió", () => {
-    const before = "antes\ncontenido viejo\ndespues";
-    const after = "antes\ncontenido nuevo\ndespues";
+  test("limits the replacement to the part that changed", () => {
+    const before = "first\nparagraph piano\nending";
+    const after = "first\nparagraph mango\nending";
     const change = minimalTextChange(before, after);
 
     expect(change).toEqual({
       from: 16,
       to: 20,
-      insert: "nuev",
+      insert: "mang",
     });
     expect(apply(before, change)).toBe(after);
   });
 
-  test("soporta inserciones y eliminaciones en los extremos", () => {
+  test("supports insertions and deletions at the extremes", () => {
     const cases: [string, string][] = [
       ["abc", "Xabc"],
       ["abc", "abcX"],
       ["Xabc", "abc"],
       ["abcX", "abc"],
-      ["", "nuevo"],
-      ["texto", ""],
+      ["", "new"],
+      ["words", ""],
     ];
     for (const [before, after] of cases) {
       expect(apply(before, minimalTextChange(before, after))).toBe(after);
     }
   });
 
-  test("no divide pares sustitutos al compartir solo la mitad de un emoji", () => {
+  test("does not split surrogate pairs when sharing only half of an emoji", () => {
     const smile = "\uD83D\uDE00";
     const grin = "\uD83D\uDE01";
     const cases: [string, string][] = [

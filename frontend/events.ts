@@ -1,13 +1,13 @@
-// Eventos de disco (SSE) compartidos entre las ventanas del navegador.
+// Disk events (SSE) shared between browser windows.
 //
-// Cada `EventSource` ocupa una de las 6 conexiones HTTP/1.1 que el navegador
-// permite por servidor: con 6 ventanas abiertas, la séptima (y todas sus peticiones
-// `fetch`) se queda esperando. Por eso solo UNA ventana, la líder, abre el flujo y
-// reenvía los eventos a las demás por un `BroadcastChannel`.
+// Each `EventSource` takes one of the 6 HTTP/1.1 connections the browser
+// allows per server: with 6 windows open, the seventh (and all of its `fetch`
+// requests) is left waiting. That is why only ONE window, the leader, opens the stream and
+// relays the events to the others through a `BroadcastChannel`.
 //
-// La líder se elige con Web Locks: el navegador libera el candado solo cuando esa
-// ventana se cierra o se descarta, y entonces la siguiente en la cola toma el relevo.
-// Sin Web Locks o sin BroadcastChannel se abre un flujo propio, como antes.
+// The leader is chosen with Web Locks: the browser releases the lock only when that
+// window closes or is discarded, and then the next one in the queue takes over.
+// Without Web Locks or without BroadcastChannel a stream of its own is opened, as before.
 
 export type DiskEventType = "change" | "delete";
 
@@ -41,22 +41,22 @@ export interface SourceLike {
 
 export interface EventHubOptions {
   url: string;
-  /** Un archivo cambió o desapareció en disco. */
+  /** A file changed or disappeared on disk. */
   onEvent(event: DiskEvent): void;
   /**
-   * Puede haberse perdido algún evento y hay que revisar el estado. `full` es
-   * `false` en la primera conexión (basta refrescar el índice) y `true` al
-   * reconectar o al heredar el flujo de otra ventana (revisar también las pestañas).
+   * Some event may have been missed and the state must be reviewed. `full` is
+   * `false` on the first connection (refreshing the index is enough) and `true` when
+   * reconnecting or inheriting the stream from another window (also review the tabs).
    */
   onResync(full: boolean): void;
-  /** Dependencias del navegador, sustituibles en pruebas. */
+  /** Browser dependencies, replaceable in tests. */
   locks?: LockManagerLike | null;
   createChannel?: ((name: string) => ChannelLike) | null;
   createSource?: (url: string) => SourceLike;
 }
 
 export interface EventHub {
-  /** ¿Esta ventana es la que tiene el flujo abierto? */
+  /** Is this the window that has the stream open? */
   readonly leader: boolean;
   close(): void;
 }
@@ -66,7 +66,7 @@ const LOCK_NAME = "markvi-events-leader";
 
 type Relay = { kind: "event"; event: DiskEvent } | { kind: "resync" };
 
-/** Valida un evento recibido (del servidor o de otra ventana). */
+/** Validates a received event (from the server or another window). */
 export function parseDiskEvent(value: unknown): DiskEvent | null {
   if (!value || typeof value !== "object") return null;
   const { type, path } = value as { type?: unknown; path?: unknown };
@@ -122,8 +122,8 @@ export function createEventHub(options: EventHubOptions): EventHub {
     },
   };
 
-  // Abre el flujo del servidor y lo reparte: a esta ventana directamente y al resto
-  // por el canal (el emisor no recibe sus propios mensajes).
+  // Opens the server stream and distributes it: to this window directly and to the rest
+  // through the channel (the sender does not receive its own messages).
   function openStream(takeover: boolean) {
     if (closed) return;
     leader = true;
@@ -135,13 +135,13 @@ export function createEventHub(options: EventHubOptions): EventHub {
       try {
         channel?.postMessage(message);
       } catch {
-        // Un canal cerrado no debe romper el flujo propio.
+        // A closed channel must not break the stream of its own.
       }
     };
 
-    // Al conectar (o reconectar) se revisa el estado: puede haberse perdido algún
-    // evento entre la carga inicial y la apertura del flujo, durante una
-    // reconexión o mientras ninguna ventana tenía el flujo.
+    // On connecting (or reconnecting) the state is reviewed: some event may have been
+    // missed between the initial load and the opening of the stream, during a
+    // reconnection, or while no window had the stream.
     stream.addEventListener("open", () => {
       const full = opened || takeover;
       opened = true;
@@ -149,8 +149,8 @@ export function createEventHub(options: EventHubOptions): EventHub {
       if (full) relay({ kind: "resync" });
     });
 
-    // El servidor avisa de que el buffer de eventos se desbordó: algo cambió
-    // sin que llegara el aviso, así que hay que revisar el estado completo.
+    // The server warns that the event buffer overflowed: something changed
+    // without the notice arriving, so the full state must be reviewed.
     stream.addEventListener("resync", () => {
       if (closed) return;
       options.onResync(true);
@@ -180,18 +180,18 @@ export function createEventHub(options: EventHubOptions): EventHub {
   channel.onmessage = (message) => {
     const relay = parseRelay(message.data);
     if (!relay) return;
-    // La líder reparte sus propios eventos: lo que llegue por el canal es ajeno.
+    // The leader distributes its own events: whatever arrives through the channel is foreign.
     if (relay.kind === "event") options.onEvent(relay.event);
     else options.onResync(true);
   };
 
-  // Primero se intenta tomar el candado sin esperar: si está libre esta ventana es
-  // la primera líder. Si no, se encola y, cuando llegue su turno, heredará el flujo
-  // (`takeover`) sin saber qué eventos pasaron entremedias.
+  // First it tries to take the lock without waiting: if it is free this window is
+  // the first leader. If not, it queues and, when its turn comes, it inherits the stream
+  // (`takeover`) without knowing which events happened in between.
   const hold = (takeover: boolean) => (): Promise<void> => {
     if (closed) return Promise.resolve();
     openStream(takeover);
-    // El candado se mantiene mientras la promesa esté pendiente.
+    // The lock is held while the promise is pending.
     return new Promise<void>((resolve) => {
       release = resolve;
     });
@@ -208,7 +208,7 @@ export function createEventHub(options: EventHubOptions): EventHub {
       if (granted || closed) return;
       await locks.request(LOCK_NAME, hold(true));
     } catch {
-      // Web Locks no funcionó: se abre un flujo propio en lugar de quedarse sin avisos.
+      // Web Locks did not work: a stream of its own is opened instead of being left without notices.
       if (!closed && !source) openStream(false);
     }
   };

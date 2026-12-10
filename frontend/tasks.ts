@@ -1,16 +1,16 @@
-// Casillas de tareas (`- [ ]` / `- [x]`) en el Markdown fuente. Son funciones
-// puras: la vista decide qué línea tocar y aquí solo se edita el texto.
+// Task checkboxes (`- [ ]` / `- [x]`) in the source Markdown. They are pure
+// functions: the view decides which line to touch and here only the text is edited.
 
 import { lineStarts } from "./lines.ts";
 
-// Marcador de lista (con sangría y prefijos de cita) seguido de `[ ]`, `[x]` o
-// `[X]`. Tras el corchete debe haber espacio o fin de línea, como en GFM.
+// List marker (with indentation and quote prefixes) followed by `[ ]`, `[x]` or
+// `[X]`. After the bracket there must be a space or end of line, as in GFM.
 const TASK_LINE = /^(\s*(?:>\s*)*(?:[-*+]|\d{1,9}[.)])[ \t]+\[)([ xX])\](?=\s|$)/;
 
 export interface TaskChange {
-  /** Documento completo con la casilla ya cambiada. */
+  /** Full document with the checkbox already changed. */
   text: string;
-  /** Estado de la casilla tras el cambio. */
+  /** State of the checkbox after the change. */
   checked: boolean;
 }
 
@@ -22,7 +22,7 @@ function lineBounds(source: string, line: number): { from: number; to: number } 
   return { from, to: next < 0 ? source.length : next };
 }
 
-/** `true` / `false` según la casilla de esa línea, o `null` si no es una tarea. */
+/** `true` / `false` according to that line's checkbox, or `null` if it is not a task. */
 export function taskState(source: string, line: number): boolean | null {
   const bounds = lineBounds(source, line);
   if (!bounds) return null;
@@ -31,8 +31,8 @@ export function taskState(source: string, line: number): boolean | null {
 }
 
 /**
- * Marca o desmarca la tarea de `line` (1-based). Sin `checked` la invierte.
- * Devuelve `null` si la línea no contiene una casilla.
+ * Checks or unchecks the task on `line` (1-based). Without `checked` it inverts it.
+ * Returns `null` if the line does not contain a checkbox.
  */
 export function toggleTask(source: string, line: number, checked?: boolean): TaskChange | null {
   const bounds = lineBounds(source, line);

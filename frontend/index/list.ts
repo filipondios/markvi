@@ -1,10 +1,10 @@
-// Vista de lista de la portada: documentos agrupados por carpeta (y recientes),
-// con foco de navegación estilo Vim y filtro difuso. Es una proyección del
-// estado compartido (`state.ts`): muta foco, selección y filtro; el conjunto de
-// documentos vive fuera y el filtro solo oculta elementos del DOM.
+// Index list view: documents grouped by folder (and recent), with Vim-style
+// navigation focus and fuzzy filter. It is a projection of the shared state
+// (`state.ts`): it mutates focus, selection and filter; the set of documents
+// lives outside and the filter only hides DOM elements.
 
 import { fuzzyMatch } from "../fuzzy.ts";
-// Import del asset: el bundler lo sirve con URL estable (dev y bundle).
+// Asset import: the bundler serves it with a stable URL (dev and bundle).
 import logoUrl from "../img/logo-full.png";
 import { viewUrl } from "../shared/paths.ts";
 import { splitPath } from "../shared/paths.ts";
@@ -12,14 +12,14 @@ import type { IndexState } from "./state.ts";
 
 export interface ListEntry {
   path: string;
-  /** Se muestra en la sección «Recent» (pestañas abiertas). */
+  /** Shown in the "Recent" section (open tabs). */
   recent?: boolean;
 }
 
 export interface IndexListOptions {
   state: IndexState;
   onOpen: (path: string) => void;
-  /** Cambio de selección (documento enfocado, o `null`). */
+  /** Selection change (focused document, or `null`). */
   onSelect?: (path: string | null) => void;
 }
 
@@ -32,7 +32,7 @@ export interface IndexList {
   open(): void;
   openFilter(): void;
   cancel(): void;
-  /** Llevar la vista al elemento enfocado (tras montar o reconciliar). */
+  /** Bring the view to the focused element (after mounting or reconciling). */
   reveal(): void;
 }
 
@@ -52,8 +52,8 @@ export function createIndexList(options: IndexListOptions): IndexList {
   hint.textContent = "j/k move · gg/G ends · / filter · Enter open · space + f find";
   header.append(logo, hint);
 
-  // Barra de filtro: un <input> real, así el navegador gestiona la escritura y
-  // el manejador global de teclas ignora lo que se teclea dentro.
+  // Filter bar: a real <input>, so the browser handles typing and
+  // the global key handler ignores what is typed inside.
   const filterBar = document.createElement("div");
   filterBar.className = "index-filter";
   filterBar.hidden = true;
@@ -71,7 +71,7 @@ export function createIndexList(options: IndexListOptions): IndexList {
   const body = document.createElement("div");
   root.append(body);
 
-  /** Enlaces visibles en orden de documento. */
+  /** Visible links in document order. */
   const visible = () =>
     [...body.querySelectorAll<HTMLAnchorElement>("a[data-path]")].filter(
       (link) => !link.closest("li")!.hidden,
@@ -89,7 +89,7 @@ export function createIndexList(options: IndexListOptions): IndexList {
     }
     const path = link.dataset.path ?? null;
     link.classList.add("focused");
-    // En la lista el foco y la selección coinciden: solo hay documentos.
+    // In the list, focus and selection coincide: there are only documents.
     state.focusedNodeId = path;
     state.selectedPath = path;
     onSelect?.(path);
@@ -134,7 +134,7 @@ export function createIndexList(options: IndexListOptions): IndexList {
       const link = document.createElement("a");
       const { dir, name } = splitPath(entry.path);
       if (dir) {
-        // Nombre y ruta a la vista: la carpeta en gris, el archivo en claro.
+        // Name and path to the view: the folder in gray, the file in light.
         const dirSpan = document.createElement("span");
         dirSpan.className = "index-dir";
         dirSpan.textContent = `${dir}/`;
@@ -151,7 +151,7 @@ export function createIndexList(options: IndexListOptions): IndexList {
     return section;
   }
 
-  /** Reaplica el filtro vigente tras reconstruir el DOM. */
+  /** Reapplies the current filter after rebuilding the DOM. */
   function applyFilter(query: string) {
     state.filter = query;
     const terms = query.trim().split(/\s+/).filter(Boolean);
@@ -166,7 +166,7 @@ export function createIndexList(options: IndexListOptions): IndexList {
       }
       section.hidden = count === 0;
     }
-    // El foco no puede quedar en un elemento filtrado: salta al primero visible.
+    // Focus cannot remain on a filtered-out element: it jumps to the first visible one.
     if (focusedLink()?.closest("li")?.hidden) setFocused(visible()[0] ?? null);
   }
 
@@ -182,7 +182,7 @@ export function createIndexList(options: IndexListOptions): IndexList {
     if (links.length === 0) return;
     const current = focusedLink();
     const index = current ? links.indexOf(current) : -1;
-    // Sin foco, `j` y `k` llevan al primer elemento; con foco, con tope en los extremos.
+    // Without focus, `j` and `k` go to the first element; with focus, clamped at the ends.
     const next = index < 0
       ? 0
       : Math.min(links.length - 1, Math.max(0, index + delta));
@@ -195,7 +195,7 @@ export function createIndexList(options: IndexListOptions): IndexList {
       onOpen(current.dataset.path ?? "");
       return;
     }
-    // Sin foco, `Enter` solo selecciona el primero: abrir de golpe sería agresivo.
+    // Without focus, `Enter` only selects the first one: opening outright would be aggressive.
     setFocused(visible()[0] ?? null);
   }
 
@@ -217,7 +217,7 @@ export function createIndexList(options: IndexListOptions): IndexList {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      // Primera pulsación limpia; con el filtro ya vacío, se sale de él.
+      // First press clears; with the filter already empty, it exits it.
       if (filterInput.value) {
         filterInput.value = "";
         applyFilter("");

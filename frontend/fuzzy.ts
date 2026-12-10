@@ -1,13 +1,13 @@
-// Búsqueda difusa por subsecuencia, al estilo de Telescope/fzf: las letras de
-// cada término deben aparecer en orden, no necesariamente seguidas. Si la
-// consulta tiene varias palabras, todas deben coincidir (AND). La puntuación
-// premia las coincidencias contiguas y las que empiezan palabra.
+// Subsequence fuzzy search, Telescope/fzf style: the letters of
+// each term must appear in order, not necessarily adjacent. If the
+// query has several words, all must match (AND). The scoring
+// rewards consecutive matches and those that start a word.
 
 import { isCaseSensitive } from "./shared/case.ts";
 
 export interface FuzzyMatch {
   score: number;
-  /** Índices de `target` que coinciden con la consulta. */
+  /** Indices of `target` that match the query. */
   positions: number[];
 }
 
@@ -32,12 +32,12 @@ function positionBonus(target: string, index: number) {
   const before = target[index - 1]!;
   if (isSeparator(before)) return BOUNDARY_BONUS;
   const char = target[index]!;
-  // camelCase: la mayúscula que sigue a una minúscula también empieza palabra.
+  // camelCase: an uppercase letter after a lowercase one also starts a word.
   if (char !== char.toLowerCase() && before === before.toLowerCase()) return CAMEL_BONUS;
   return 0;
 }
 
-/** Devuelve la mejor coincidencia o `null` si `query` no es subsecuencia de `target`. */
+/** Returns the best match or `null` if `query` is not a subsequence of `target`. */
 export function fuzzyMatch(query: string, target: string): FuzzyMatch | null {
   if (query.length === 0) return { score: 0, positions: [] };
   if (query.length > target.length) return null;
@@ -49,7 +49,7 @@ export function fuzzyMatch(query: string, target: string): FuzzyMatch | null {
   const n = t.length;
   const NEG = Number.NEGATIVE_INFINITY;
 
-  // Filtro rápido: descarta lo que ni siquiera es una subsecuencia.
+  // Fast filter: discards what is not even a subsequence.
   let cursor = 0;
   for (let qi = 0; qi < m; qi++) {
     while (cursor < n && t[cursor] !== q[qi]) cursor++;
@@ -57,7 +57,7 @@ export function fuzzyMatch(query: string, target: string): FuzzyMatch | null {
     cursor++;
   }
 
-  // dp[qi][ti]: mejor puntuación usando q[0..qi] y terminando en t[ti].
+  // dp[qi][ti]: best score using q[0..qi] and ending at t[ti].
   const dp: number[][] = Array.from({ length: m }, () => new Array<number>(n).fill(NEG));
   const prev: number[][] = Array.from({ length: m }, () => new Array<number>(n).fill(-1));
 
@@ -66,8 +66,8 @@ export function fuzzyMatch(query: string, target: string): FuzzyMatch | null {
     dp[0]![ti] = MATCH + positionBonus(target, ti);
   }
 
-  // `best[k]` es el máximo de la fila anterior hasta `k`; permite resolver el
-  // mejor predecesor no contiguo en tiempo constante.
+  // `best[k]` is the maximum of the previous row up to `k`; it lets the
+  // best non-adjacent predecessor be resolved in constant time.
   const best = new Array<number>(n).fill(NEG);
   const bestAt = new Array<number>(n).fill(-1);
 
@@ -137,7 +137,7 @@ export interface FuzzyItemResult<T> extends FuzzyMatch {
   item: T;
 }
 
-/** Igual que `fuzzySearch`, pero sobre elementos arbitrarios y su texto. */
+/** Same as `fuzzySearch`, but over arbitrary items and their text. */
 export function fuzzySearchItems<T>(
   query: string,
   items: readonly T[],
@@ -178,7 +178,7 @@ export function fuzzySearchItems<T>(
   );
 }
 
-/** Filtra y ordena `paths` por relevancia. Sin consulta conserva el orden recibido. */
+/** Filters and sorts `paths` by relevance. Without a query it keeps the received order. */
 export function fuzzySearch(query: string, paths: readonly string[]): FuzzyResult[] {
   return fuzzySearchItems(query, paths, (path) => path).map((result) => ({
     path: result.item,

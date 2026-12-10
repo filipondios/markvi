@@ -13,16 +13,16 @@ import { minimalTextChange } from "./textchange.ts";
 export interface EditorSession {
   view: EditorView;
   setDark(dark: boolean): void;
-  /** Sustituye el documento conservando (o moviendo) el cursor. */
+  /** Replaces the document keeping (or moving) the cursor. */
   setDoc(doc: string, cursor?: number): void;
   vimStatus(): VimStatus;
   destroy(): void;
 }
 
 export interface EditorExitOptions {
-  /** Guardar antes de salir. */
+  /** Save before exiting. */
   save?: boolean;
-  /** Descartar los cambios locales. */
+  /** Discard local changes. */
   discard?: boolean;
 }
 
@@ -33,12 +33,12 @@ export interface EditorOptions {
   onMessage: (message: string) => void;
   hasChanges: () => boolean;
   cursor: number;
-  /** Altura de pantalla donde debe quedar la línea del cursor al abrir. */
+  /** Screen height where the cursor line must sit on open. */
   screenY?: number;
-  /** Cambiar de pestaña desde modo Normal (`gt` / `gT`). */
+  /** Switch tab from Normal mode (`gt` / `gT`). */
   onNextTab?: () => void;
   onPreviousTab?: () => void;
-  /** Comandos ex de archivos (`:e`, `:mv`, `:rm`): los resuelve la aplicación. */
+  /** File ex commands (`:e`, `:mv`, `:rm`): the application resolves them. */
   onCommand?: (command: FileCommand) => void;
 }
 
@@ -84,7 +84,7 @@ function scrolloffOption(value?: number) {
   return defaultScrolloff;
 }
 
-/** Valores iniciales de `:set` desde la configuración (antes de crear el editor). */
+/** Initial `:set` values from the configuration (before creating the editor). */
 export function setEditorDefaults(defaults: {
   number?: boolean;
   relativenumber?: boolean;
@@ -101,7 +101,7 @@ export interface VimMappingInput {
   rhs: string;
 }
 
-/** Aplica los mapeos del usuario; devuelve un mensaje por cada uno que la librería rechaza. */
+/** Applies the user mappings; returns a message for each one the library rejects. */
 export function applyVimMappings(mappings: readonly VimMappingInput[]) {
   const failures: string[] = [];
   for (const { context, lhs, rhs } of mappings) {
@@ -119,8 +119,8 @@ Vim.defineOption("number", DEFAULT_EDITOR.number, "boolean", ["nu"], numberOptio
 Vim.defineOption("relativenumber", DEFAULT_EDITOR.relativenumber, "boolean", ["rnu"], relativeOption);
 Vim.defineOption("scrolloff", DEFAULT_EDITOR.scrolloff, "number", ["so"], scrolloffOption);
 
-// Los comandos ex son globales en la librería; solo hay un editor a la vez.
-// Salir se aplaza: la librería sigue usando el editor al cerrar el prompt `:`.
+// Ex commands are global in the library; there is only one editor at a time.
+// Exiting is deferred: the library still uses the editor while closing the `:` prompt.
 const exitSoon = (options?: EditorExitOptions) => {
   queueMicrotask(() => void active?.exit(options));
 };
@@ -148,8 +148,8 @@ Vim.defineEx("quit", "q", (_cm, params) => {
   exitSoon();
 });
 
-// Las líneas están ajustadas: en Normal y Visual `j`/`k` bajan por línea de
-// pantalla. Con operador (`dj`) siguen siendo líneas lógicas del archivo.
+// Lines are wrapped: in Normal and Visual `j`/`k` move by screen
+// line. With an operator (`dj`) they are still logical file lines.
 for (const context of ["normal", "visual"]) {
   Vim.map("j", "gj", context);
   Vim.map("k", "gk", context);
@@ -157,15 +157,15 @@ for (const context of ["normal", "visual"]) {
 Vim.map("ZZ", ":x<CR>", "normal");
 Vim.map("ZQ", ":q!<CR>", "normal");
 
-// `gt` / `gT` cambian de pestaña también desde modo Normal. Los comandos ex
-// son globales y llaman a la sesión activa.
-// Comandos de archivos: el editor solo los reenvía a la aplicación, que sabe
-// de rutas, pestañas y confirmaciones.
+// `gt` / `gT` switch tabs from Normal mode too. Ex commands
+// are global and call the active session.
+// File commands: the editor only forwards them to the application, which knows
+// about paths, tabs and confirmations.
 function defineFileCommand(name: FileCommandName, full: string, short?: string) {
   Vim.defineEx(full, short, (_cm, params) => {
     const { force, argument } = parseForce(params.argString ?? "");
     const command: FileCommand = { name, arg: argument, force };
-    // Se aplaza: la librería sigue usando el editor al cerrar el prompt `:`.
+    // Deferred: the library still uses the editor while closing the `:` prompt.
     queueMicrotask(() => active?.command(command));
   });
 }
@@ -293,7 +293,7 @@ export function createEditor(
     state: EditorState.create({
       doc: initial,
       extensions: [
-        // Vim debe ir antes que los demás keymaps.
+        // Vim must go before the other keymaps.
         vim(),
         gutterCompartment.of(number ? numberGutter(relative) : []),
         history(),
@@ -324,7 +324,7 @@ export function createEditor(
       view.scrollDOM.scrollTop = Math.max(0, block.top - (target - top));
     };
     place();
-    // La primera medida estima la altura; se corrige con el layout real.
+    // The first measurement estimates the height; it is corrected with the real layout.
     requestAnimationFrame(() => {
       if (!view.dom.isConnected) return;
       const coords = view.coordsAtPos(cursor);
@@ -360,8 +360,8 @@ export function createEditor(
       const macro = Vim.getVimGlobalState_().macroModeState;
       return {
         mode: state?.mode ?? "normal",
-        // `status` es lo que la librería pinta en su propia barra; `keyBuffer`
-        // no siempre conserva el prefijo pendiente.
+        // `status` is what the library paints in its own bar; `keyBuffer`
+        // does not always keep the pending prefix.
         pending: state?.status || state?.inputState?.keyBuffer.join("") || "",
         recording: macro.isRecording ? macro.latestRegister : undefined,
       };

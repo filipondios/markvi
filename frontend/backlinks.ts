@@ -1,17 +1,17 @@
-// Backlinks del documento actual (`space + b`): las líneas de otros archivos que
-// lo enlazan con `[[wiki]]` o con un enlace Markdown. El servidor hace el
-// escaneo; el preview muestra el archivo de origen con el bloque resaltado.
+// Backlinks for the current document (`space + b`): lines in other files that
+// link to it with `[[wiki]]` or a Markdown link. The server does the
+// scan; the preview shows the source file with the block highlighted.
 
 import type { SearchHit, SearchResults } from "./shared/hits.ts";
 import { hitRow, hitSelectorOptions } from "./hitselector.ts";
 import { createSelector, type Selector } from "./selector.ts";
 
 export interface BacklinksOptions {
-  /** Archivo del que se piden los backlinks (la pestaña activa). */
+  /** File the backlinks are requested for (the active tab). */
   path: () => string | undefined;
   load: (path: string) => Promise<SearchResults>;
   read: (path: string) => Promise<string>;
-  /** Abre el archivo de origen y salta a la línea. */
+  /** Opens the source file and jumps to the line. */
   open: (path: string, line: number) => void;
 }
 
@@ -35,7 +35,7 @@ export function createBacklinks(options: BacklinksOptions): Backlinks {
           truncated = found.truncated;
           return found.results.map((hit) => ({
             key: `${hit.path}:${hit.line}`,
-            // La ubicación forma parte del texto para poder filtrar también por archivo.
+            // The location is part of the text so it can also be filtered by file.
             label: `${hit.path}:${hit.line} ${hit.text}`,
             data: hit,
           }));
@@ -45,7 +45,7 @@ export function createBacklinks(options: BacklinksOptions): Backlinks {
           const loc = `${hit.path}:${hit.line}`;
           const offset = loc.length + 1;
 
-          // Sin filtro se resalta el propio enlace; con filtro, lo que coincide.
+          // Without a filter the link itself is highlighted; with a filter, what matches.
           const marked = positions.length
             ? positions
             : hit.matches.flatMap(([from, to]) =>

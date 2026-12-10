@@ -1,11 +1,11 @@
-// Cableado compartido por los selectores de grep y backlinks: fila, preview y
-// resaltado del bloque. Cada feature solo aporta cómo carga y cómo puntúa.
+// Wiring shared by the grep and backlinks selectors: row, preview and
+// block highlighting. Each feature only provides how it loads and how it scores.
 
 import type { SearchHit } from "./shared/hits.ts";
 import { renderMarkdown } from "./render.ts";
 import { highlight, type SelectorOptions } from "./selector.ts";
 
-/** Fila `grep-loc` / `grep-text`: la misma estructura para ambos selectores. */
+/** `grep-loc` / `grep-text` row: the same structure for both selectors. */
 export function hitRow(
   loc: string,
   text: string,
@@ -27,7 +27,7 @@ export function hitRow(
   return row;
 }
 
-/** Resalta el bloque más profundo que contiene la línea y lo centra en el preview. */
+/** Highlights the deepest block containing the line and centers it in the preview. */
 export function markHit(body: HTMLElement, line: number) {
   body.querySelectorAll(".finder-hit").forEach((node) => node.classList.remove("finder-hit"));
 
@@ -37,7 +37,7 @@ export function markHit(body: HTMLElement, line: number) {
     const start = Number(block.dataset.line);
     const end = Number(block.dataset.endLine ?? start);
     if (!(start <= line && line <= end)) continue;
-    // El más corto es el más profundo (un li dentro de un ul, etc.).
+    // The shortest is the deepest (an li inside a ul, etc.).
     if (end - start <= bestSpan) {
       best = block;
       bestSpan = end - start;
@@ -60,7 +60,7 @@ type HitOptions = Pick<
 > &
   Partial<Pick<SelectorOptions<SearchHit>, "query" | "wide">>;
 
-/** Rellena las opciones que grep y backlinks comparten sin excepción. */
+/** Fills in the options that grep and backlinks share without exception. */
 export function hitSelectorOptions(
   options: HitOptions,
   deps: HitSelectorDeps,

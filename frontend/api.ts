@@ -1,5 +1,5 @@
-// Cliente HTTP de la API. La primera lectura de config/archivo/árbol ya salió
-// del HTML; `takeEarly` la recoge por URL exacta.
+// HTTP client for the API. The first read of config/file/tree already came
+// out of the HTML; `takeEarly` picks it up by exact URL.
 
 import { takeEarly } from "./config.ts";
 

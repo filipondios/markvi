@@ -34,8 +34,8 @@ const marked = new Marked(
   }),
 );
 
-// Los atributos de línea se añaden al HTML de cada bloque. DOMPurify los
-// conserva por ser `data-*`.
+// The line attributes are added to each block's HTML. DOMPurify keeps
+// them because they are `data-*`.
 const blockRenderers = [
   "heading",
   "paragraph",
@@ -61,9 +61,9 @@ if (renderer) {
   }
 }
 
-// Enlaces [[wiki]]: el tokenizador solo deja los datos en el <a>; el destino se
-// resuelve después sobre el DOM (`refreshWikiLinks`), porque depende del archivo
-// actual y de la lista de archivos, que puede cambiar sin volver a renderizar.
+// [[wiki]] links: the tokenizer only leaves the data in the <a>; the target is
+// resolved later on the DOM (`refreshWikiLinks`), because it depends on the current
+// file and the file list, which can change without re-rendering.
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
@@ -101,14 +101,14 @@ marked.use({
 
 let wikiIndex: WikiIndex | null = null;
 
-// --- Política de sanitizado ---------------------------------------------------
-// El HTML de un `.md` ajeno no debe poder cambiar el aspecto de la aplicación
-// (`<style>`, estilos en línea de posición fija) ni pedir datos al usuario
-// (`<form>` y campos): sería phishing dentro de una página de confianza.
-// Las casillas de tareas (`<input type="checkbox">`) sí se conservan.
+// --- Sanitization policy ------------------------------------------------------
+// The HTML of a foreign `.md` must not be able to change the application's appearance
+// (`<style>`, inline styles with fixed positioning) or request data from the user
+// (`<form>` and fields): that would be phishing inside a trusted page.
+// Task checkboxes (`<input type="checkbox">`) are preserved.
 const FORBID_TAGS = ["style", "form", "button", "select", "option", "textarea", "fieldset"];
 
-// Estilos en línea que cargan recursos, superponen contenido o ejecutan código.
+// Inline styles that load resources, overlay content or execute code.
 const RISKY_STYLE = /url\s*\(|@import|expression\s*\(|position\s*:\s*(?:fixed|sticky|absolute)/i;
 
 DOMPurify.addHook("uponSanitizeElement", (node) => {
@@ -126,13 +126,13 @@ const SANITIZE_CONFIG = {
   FORBID_TAGS,
 };
 
-/** Lista de archivos `.md` contra la que se resuelven los enlaces [[wiki]]. */
+/** List of `.md` files against which the [[wiki]] links are resolved. */
 export function setWikiFiles(files: readonly string[]) {
   wikiIndex = createWikiIndex(files);
 }
 
-// Extras de render (config.toml → app.ts). Como las extensiones de marked no se
-// pueden desregistrar, la de notas al pie solo se activa una vez.
+// Render extras (config.toml → app.ts). Since marked extensions cannot be
+// unregistered, the footnotes one is only enabled once.
 export interface RenderExtrasOptions {
   footnotes: boolean;
   alerts: boolean;
@@ -166,7 +166,7 @@ function addLineAttributes(html: string, token: LineToken): string {
 }
 
 export interface RenderOptions {
-  /** Las casillas de tarea se pueden marcar. Solo la vista principal; las previews son inertes. */
+  /** Task checkboxes can be checked. Main view only; previews are inert. */
   interactive?: boolean;
 }
 
@@ -175,22 +175,21 @@ export function renderMarkdown(
   path: string,
   options: RenderOptions = {},
 ): DocumentFragment {
-  // Se lexa una sola vez para anotar las líneas antes de renderizar. El hook de
-  // marked-highlight también se ejecuta a mano porque no pasamos por `parse`.
-  // El front matter se quita solo para el lexer: las líneas se anotan contra el
-  // texto original, así que la sincronía con el editor no se desplaza.
+  // Lexed once to annotate the lines before rendering. The marked-highlight
+  // hook is also run by hand because we do not go through `parse`.
+  // The front matter is removed only for the lexer: the lines are annotated against the
+  // original text, so the sync with the editor is not shifted.
   const body = extras.frontmatter ? splitFrontMatter(source) : source;
   const tokens = marked.lexer(body);
   const walk = marked.defaults.walkTokens;
   if (walk) marked.walkTokens(tokens, walk);
   annotateTokenLines(tokens as unknown as LineToken[], source, source.length - body.length);
 
-  // El contenido de un <template> es inerte: las imágenes no se piden hasta
-  // insertarlo, ya con las URLs reescritas. DOMPurify devuelve el DOM ya limpio (en
-  // el documento inerte del DOMParser) y se adopta tal cual: evita serializarlo a
-  // texto y volver a parsearlo (−40 % en sanitizado+parseo con un documento de
-  // 400 KB), y además descarta la ida y vuelta por texto de la que se aprovechan los
-  // ataques de mutación (mXSS).
+  // The content of a <template> is inert: images are not requested until it is
+  // inserted, already with the URLs rewritten. DOMPurify returns the already clean DOM (in
+  // the inert document of the DOMParser) and it is adopted as is: this avoids serializing it
+  // to text and parsing it again (−40 % in sanitizing+parsing with a 400 KB document),
+  // and also discards the text round-trip that mutation attacks (mXSS) take advantage of.
   const template = document.createElement("template");
   template.content.append(
     DOMPurify.sanitize(marked.parser(tokens), SANITIZE_CONFIG),
@@ -206,7 +205,7 @@ export function renderMarkdown(
   return content;
 }
 
-/** Título visible de cada alerta de GitHub. */
+/** Visible title of each GitHub alert. */
 const ALERT_TITLES = {
   note: "Note",
   tip: "Tip",
@@ -216,8 +215,8 @@ const ALERT_TITLES = {
 } as const;
 
 /**
- * Convierte las citas que empiezan por `> [!NOTE]` en alertas: quita la línea
- * del marcador y marca la cita con su tipo. Debe correr sobre el DOM limpio.
+ * Converts quotes that start with `> [!NOTE]` into alerts: it removes the marker
+ * line and marks the quote with its type. It must run on the clean DOM.
  */
 function markAlerts(content: DocumentFragment) {
   for (const quote of content.querySelectorAll("blockquote")) {
@@ -237,7 +236,7 @@ function markAlerts(content: DocumentFragment) {
 }
 
 function resolveUrl(value: string, base: URL) {
-  // Una ruta absoluta (`/img/a.png`) se interpreta desde el directorio raíz.
+  // An absolute path (`/img/a.png`) is interpreted from the root directory.
   const fromRoot = value.startsWith("/") && !value.startsWith("//");
   try {
     return fromRoot ? new URL(`.${value}`, new URL(VIEW_PREFIX, base)) : new URL(value, base);
@@ -246,8 +245,8 @@ function resolveUrl(value: string, base: URL) {
   }
 }
 
-// Elementos que el navegador carga solo al insertarlos (sin que el usuario pulse
-// nada). Los enlaces `<a>` no se tocan: solo se siguen al hacer clic.
+// Elements the browser loads only when inserted (without the user pressing
+// anything). `<a>` links are not touched: they are only followed on click.
 const AUTO_LOADED = "img, source, video, audio, track, image, use";
 const RESOURCE_ATTRS = ["src", "poster", "href", "xlink:href"] as const;
 
@@ -257,9 +256,9 @@ function isRemote(value: string, base: URL) {
 }
 
 /**
- * Quita las referencias a otros sitios de los recursos que se cargan solos. La
- * imagen queda marcada (`remote-blocked`) con su texto alternativo y el origen
- * bloqueado en el título.
+ * Removes references to other sites from resources that load on their own. The
+ * image is marked (`remote-blocked`) with its alt text and the blocked
+ * origin in the title.
  */
 function blockRemoteResources(content: DocumentFragment, path: string) {
   const base = new URL(viewUrl(path), location.origin);
@@ -275,7 +274,7 @@ function blockRemoteResources(content: DocumentFragment, path: string) {
       }
     }
 
-    // `srcset` es una lista `url [descriptor], url …`: basta una remota para quitarla.
+    // `srcset` is a list `url [descriptor], url …`: one remote entry is enough to remove it.
     const srcset = el.getAttribute("srcset");
     if (srcset !== null && srcset.split(",").some((entry) => isRemote(entry.trim().split(/\s+/)[0] ?? "", base))) {
       blocked ??= srcset;
@@ -314,7 +313,7 @@ function rewriteUrls(content: DocumentFragment, path: string) {
 
 
 
-/** Añade una cabecera editorial a cada bloque de código con el lenguaje detectado. */
+/** Adds an editorial header to each code block with the detected language. */
 function markCodeBlocks(content: DocumentFragment) {
   for (const pre of content.querySelectorAll<HTMLPreElement>("pre")) {
     const code = pre.querySelector("code");
@@ -326,13 +325,13 @@ function markCodeBlocks(content: DocumentFragment) {
   }
 }
 
-/** Archivo que se crearía al pulsar un enlace [[wiki]] roto, junto al documento actual. */
+/** File that would be created when clicking a broken [[wiki]] link, next to the current document. */
 function newWikiPath(target: string, from: string) {
   const name = target.trim().replace(/\\/g, "/");
   const rooted = name.startsWith("/");
   const relative = /^\.{1,2}\//.test(name);
-  // Un nombre suelto (o `./`, `../`) cuelga de la carpeta del documento; una ruta
-  // con carpetas (`a/b`) o con `/` inicial, de la raíz.
+  // A bare name (or `./`, `../`) hangs off the document's folder; a path
+  // with folders (`a/b`) or a leading `/`, off the root.
   const fromRoot = rooted || (name.includes("/") && !relative);
   const base = fromRoot ? "" : from.slice(0, from.lastIndexOf("/") + 1);
   const joined = joinRelative(base, rooted ? name.slice(1) : name);
@@ -340,9 +339,9 @@ function newWikiPath(target: string, from: string) {
 }
 
 /**
- * Resuelve los enlaces [[wiki]] de `root`: apuntan a su archivo, o se marcan como
- * rotos y ofrecen crearlo. Se puede repetir sobre el mismo DOM (la lista de
- * archivos cambió) sin volver a renderizar. Sin lista aún, se dejan sin destino.
+ * Resolves the [[wiki]] links in `root`: they point to their file, or are marked as
+ * broken and offer to create it. It can be repeated on the same DOM (the file list
+ * changed) without re-rendering. With no list yet, they are left without a target.
  */
 export function refreshWikiLinks(root: ParentNode, path: string) {
   for (const link of root.querySelectorAll<HTMLAnchorElement>("a.wikilink")) {
@@ -377,8 +376,8 @@ function markTaskItems(content: DocumentFragment, interactive: boolean) {
     box.closest("li")?.classList.add("task");
     if (!interactive) continue;
     box.removeAttribute("disabled");
-    // Fuera del orden de tabulación: un clic no debe dejar el foco en la casilla,
-    // porque con el foco en un <input> las teclas de la vista (j, k, x…) se ignoran.
+    // Out of the tab order: a click must not leave focus on the checkbox,
+    // because with focus on an <input> the view keys (j, k, x…) are ignored.
     box.tabIndex = -1;
   }
 }

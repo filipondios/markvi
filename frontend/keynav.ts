@@ -1,16 +1,16 @@
-// Mecánica común de las máquinas de teclado estilo Vim: modificadores y
-// contador/prefix. La usan la vista del documento y la portada.
+// Common mechanics of the Vim-style keyboard machines: modifiers and
+// count/prefix. Used by the document view and the home page.
 
 export interface ViewKey {
   key: string;
   ctrl?: boolean;
   meta?: boolean;
   alt?: boolean;
-  /** AltGr: en algunas distribuciones produce `]`, `[`, `{`… */
+  /** AltGr: on some layouts it produces `]`, `[`, `{`… */
   altGraph?: boolean;
 }
 
-/** AltGr llega como Ctrl+Alt: no debe confundirse con un modificador puro. */
+/** AltGr arrives as Ctrl+Alt: it must not be confused with a pure modifier. */
 export const altGraph = (event: KeyboardEvent) => event.getModifierState?.("AltGraph") ?? false;
 
 export function isPlainKey(input: ViewKey): boolean {
@@ -47,7 +47,7 @@ export interface CountState {
   take(): number | undefined;
   reset(): void;
   setPrefix(prefix: string): void;
-  /** Consume la tecla si es un dígito; `0` inicial se ignora como en Vim. */
+  /** Consumes the key if it is a digit; a leading `0` is ignored as in Vim. */
   digit(key: string): boolean;
 }
 

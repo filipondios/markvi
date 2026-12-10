@@ -1,17 +1,17 @@
-// Archivos abiertos recientemente. Es una lista ordenada (el más reciente
-// primero) que se guarda en `localStorage`; el contenido guardado puede estar
-// corrupto o ser antiguo, así que se valida al leerlo.
+// Recently opened files. It is an ordered list (most recent
+// first) stored in `localStorage`; the stored content may be
+// corrupt or old, so it is validated when read.
 
 import { isSafePath } from "./shared/paths.ts";
 
 export const MAX_RECENT = 50;
 
-/** Mueve `path` al principio (sin duplicados) y recorta la lista. */
+/** Moves `path` to the front (no duplicates) and trims the list. */
 export function recordVisit(list: readonly string[], path: string, max = MAX_RECENT): string[] {
   return [path, ...list.filter((entry) => entry !== path)].slice(0, max);
 }
 
-/** El archivo anterior: el más reciente que no sea el actual. */
+/** The previous file: the most recent one that is not the current one. */
 export function alternatePath(list: readonly string[], current?: string): string | undefined {
   return list.find((entry) => entry !== current);
 }
@@ -29,7 +29,7 @@ export function removeRecent(list: readonly string[], path: string): string[] {
   return list.filter((entry) => entry !== path);
 }
 
-/** Recientes que siguen existiendo, sin el archivo actual, del más reciente al más antiguo. */
+/** Recents that still exist, without the current file, from most recent to oldest. */
 export function recentChoices(
   list: readonly string[],
   existing: readonly string[],

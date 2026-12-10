@@ -39,7 +39,7 @@ class FakeStorage implements DraftStorage {
   }
 }
 
-/** Reloj y temporizadores manuales. */
+/** Manual clock and timers. */
 function clock() {
   let time = 1_000_000;
   let nextId = 1;
@@ -83,79 +83,79 @@ function setup(owner = "w1", extra: { maxChars?: number; ttlMs?: number } = {}) 
 
 const key = (path: string) => `${DRAFT_PREFIX}${path}`;
 const draft = (over: Partial<StoredDraft> = {}): StoredDraft => ({
-  text: "texto",
+  text: "text",
   base: '"abc"',
   owner: "w1",
   at: 1,
   ...over,
 });
 
-// --- Serialización -------------------------------------------------------------------
+// --- Serialization -------------------------------------------------------------------
 
-test("serializeDraft y parseDraft son inversos", () => {
-  const original = draft({ text: "línea 1\nñ 😀\n", base: null });
+test("serializeDraft and parseDraft are inverses", () => {
+  const original = draft({ text: "line 1\nñ 😀\n", base: null });
   expect(parseDraft(serializeDraft(original))).toEqual(original);
 });
 
-test("parseDraft descarta contenido corrupto, de otra versión o con tipos incorrectos", () => {
+test("parseDraft discards corrupt content, from another version or with wrong types", () => {
   expect(parseDraft(null)).toBeNull();
   expect(parseDraft("")).toBeNull();
-  expect(parseDraft("no es json")).toBeNull();
+  expect(parseDraft("not json")).toBeNull();
   expect(parseDraft("null")).toBeNull();
   expect(parseDraft("[1,2]")).toBeNull();
   const ok = JSON.parse(serializeDraft(draft()));
   expect(parseDraft(JSON.stringify({ ...ok, v: 2 }))).toBeNull();
   expect(parseDraft(JSON.stringify({ ...ok, text: 5 }))).toBeNull();
   expect(parseDraft(JSON.stringify({ ...ok, owner: undefined }))).toBeNull();
-  expect(parseDraft(JSON.stringify({ ...ok, at: "ayer" }))).toBeNull();
+  expect(parseDraft(JSON.stringify({ ...ok, at: "yesterday" }))).toBeNull();
   expect(parseDraft(JSON.stringify({ ...ok, base: 3 }))).toBeNull();
 });
 
-// --- Decisión ------------------------------------------------------------------------
+// --- Decision ------------------------------------------------------------------------
 
-test("decideRecovery: sin copia o con la ventana dueña abierta no hace nada", () => {
+test("decideRecovery: without a copy or with the owner window open does nothing", () => {
   expect(decideRecovery(null, { text: "x" }, false)).toEqual({ kind: "none" });
-  expect(decideRecovery(draft(), { text: "otro", etag: '"abc"' }, true)).toEqual({ kind: "none" });
+  expect(decideRecovery(draft(), { text: "other", etag: '"abc"' }, true)).toEqual({ kind: "none" });
 });
 
-test("decideRecovery: si el disco ya tiene el mismo texto la copia se descarta", () => {
-  expect(decideRecovery(draft({ text: "igual" }), { text: "igual", etag: '"zzz"' }, false)).toEqual({
+test("decideRecovery: if the disk already has the same text the copy is discarded", () => {
+  expect(decideRecovery(draft({ text: "same" }), { text: "same", etag: '"zzz"' }, false)).toEqual({
     kind: "discard",
   });
 });
 
-test("decideRecovery: con el disco sin cambios se recupera sin conflicto", () => {
+test("decideRecovery: with the disk unchanged it recovers without conflict", () => {
   expect(
-    decideRecovery(draft({ text: "mío", base: '"abc"', at: 42 }), { text: "disco", etag: '"abc"' }, false),
-  ).toEqual({ kind: "restore", text: "mío", stale: false, at: 42 });
+    decideRecovery(draft({ text: "mine", base: '"abc"', at: 42 }), { text: "disk", etag: '"abc"' }, false),
+  ).toEqual({ kind: "restore", text: "mine", stale: false, at: 42 });
 });
 
-test("decideRecovery: si el disco cambió, o no se sabía la base, se recupera como conflicto", () => {
-  const changed = decideRecovery(draft({ base: '"abc"' }), { text: "otro", etag: '"nuevo"' }, false);
+test("decideRecovery: if the disk changed, or the base was unknown, it recovers as a conflict", () => {
+  const changed = decideRecovery(draft({ base: '"abc"' }), { text: "other", etag: '"new"' }, false);
   expect(changed).toMatchObject({ kind: "restore", stale: true });
-  const unknown = decideRecovery(draft({ base: null }), { text: "otro", etag: '"nuevo"' }, false);
+  const unknown = decideRecovery(draft({ base: null }), { text: "other", etag: '"new"' }, false);
   expect(unknown).toMatchObject({ kind: "restore", stale: true });
-  const noEtag = decideRecovery(draft({ base: '"abc"' }), { text: "otro" }, false);
+  const noEtag = decideRecovery(draft({ base: '"abc"' }), { text: "other" }, false);
   expect(noEtag).toMatchObject({ kind: "restore", stale: true });
 });
 
-// --- Almacén -------------------------------------------------------------------------
+// --- Store ---------------------------------------------------------------------------
 
-test("save espera a que pasen los milisegundos sin cambios y escribe solo la última versión", () => {
+test("save waits for the milliseconds without changes to pass and writes only the last version", () => {
   const { storage, time, store } = setup();
-  store.save("a.md", "uno", '"e1"');
+  store.save("a.md", "one", '"e1"');
   time.advance(300);
-  store.save("a.md", "uno dos", '"e1"');
+  store.save("a.md", "one two", '"e1"');
   time.advance(300);
-  store.save("a.md", "uno dos tres", '"e1"');
+  store.save("a.md", "one two three", '"e1"');
   expect(storage.writes).toBe(0);
 
   time.advance(500);
   expect(storage.writes).toBe(1);
-  expect(store.load("a.md")).toMatchObject({ text: "uno dos tres", base: '"e1"', owner: "w1" });
+  expect(store.load("a.md")).toMatchObject({ text: "one two three", base: '"e1"', owner: "w1" });
 });
 
-test("flush escribe ya lo pendiente y no repite escrituras idénticas", () => {
+test("flush writes what is pending now and does not repeat identical writes", () => {
   const { storage, time, store } = setup();
   store.save("a.md", "x", null);
   store.save("b.md", "y", null);
@@ -169,7 +169,7 @@ test("flush escribe ya lo pendiente y no repite escrituras idénticas", () => {
   expect(storage.writes).toBe(2);
 });
 
-test("clear borra la copia propia y cancela lo pendiente", () => {
+test("clear deletes its own copy and cancels what is pending", () => {
   const { storage, time, store } = setup();
   store.save("a.md", "x", null);
   store.clear("a.md");
@@ -184,54 +184,54 @@ test("clear borra la copia propia y cancela lo pendiente", () => {
   expect(storage.data.has(key("b.md"))).toBe(false);
 });
 
-test("clear no toca las copias de otra ventana; remove sí", () => {
+test("clear does not touch another window's copies; remove does", () => {
   const { storage, store } = setup("w1");
-  storage.data.set(key("ajena.md"), serializeDraft(draft({ owner: "w2", text: "de otra ventana" })));
+  storage.data.set(key("foreign.md"), serializeDraft(draft({ owner: "w2", text: "from another window" })));
 
-  store.clear("ajena.md");
-  expect(storage.data.has(key("ajena.md"))).toBe(true);
+  store.clear("foreign.md");
+  expect(storage.data.has(key("foreign.md"))).toBe(true);
 
-  store.remove("ajena.md");
-  expect(storage.data.has(key("ajena.md"))).toBe(false);
+  store.remove("foreign.md");
+  expect(storage.data.has(key("foreign.md"))).toBe(false);
 });
 
-test("una ventana que recupera una copia ajena pasa a ser su dueña", () => {
+test("a window that recovers another window's copy becomes its owner", () => {
   const { storage, store } = setup("w2");
-  storage.data.set(key("a.md"), serializeDraft(draft({ owner: "w1", text: "antiguo" })));
+  storage.data.set(key("a.md"), serializeDraft(draft({ owner: "w1", text: "old" })));
 
-  store.save("a.md", "antiguo + cambios", '"abc"');
+  store.save("a.md", "old + changes", '"abc"');
   store.flush();
-  expect(store.load("a.md")).toMatchObject({ owner: "w2", text: "antiguo + cambios" });
+  expect(store.load("a.md")).toMatchObject({ owner: "w2", text: "old + changes" });
 
   store.clear("a.md");
   expect(storage.data.has(key("a.md"))).toBe(false);
 });
 
-test("load ignora copias ilegibles", () => {
+test("load ignores unreadable copies", () => {
   const { storage, store } = setup();
-  storage.data.set(key("rota.md"), "{no json");
-  expect(store.load("rota.md")).toBeNull();
-  expect(store.load("no-existe.md")).toBeNull();
+  storage.data.set(key("broken.md"), "{no json");
+  expect(store.load("broken.md")).toBeNull();
+  expect(store.load("no-exists.md")).toBeNull();
 });
 
-test("sweep borra las caducadas y las ilegibles y respeta el resto", () => {
+test("sweep deletes expired and unreadable ones and respects the rest", () => {
   const { storage, time, store } = setup("w1", { ttlMs: 10_000 });
   const t = time.now();
-  storage.data.set(key("vieja.md"), serializeDraft(draft({ at: t - 20_000 })));
-  storage.data.set(key("reciente.md"), serializeDraft(draft({ at: t - 1_000 })));
-  storage.data.set(key("rota.md"), "basura");
+  storage.data.set(key("old.md"), serializeDraft(draft({ at: t - 20_000 })));
+  storage.data.set(key("recent.md"), serializeDraft(draft({ at: t - 1_000 })));
+  storage.data.set(key("broken.md"), "garbage");
   storage.data.set("markvi:tabs", '{"tabs":[]}');
-  storage.data.set("otra-app:draft:x", "no mío");
+  storage.data.set("other-app:draft:x", "not mine");
 
   store.sweep();
   expect([...storage.data.keys()].sort()).toEqual(
-    [key("reciente.md"), "markvi:tabs", "otra-app:draft:x"].sort(),
+    [key("recent.md"), "markvi:tabs", "other-app:draft:x"].sort(),
   );
 });
 
-test("un texto demasiado grande no se copia, avisa una sola vez y retira la copia anterior", () => {
+test("a text that is too large is not copied, warns only once and removes the previous copy", () => {
   const { storage, time, store, problems } = setup("w1", { maxChars: 10 });
-  store.save("a.md", "corto", null);
+  store.save("a.md", "short", null);
   store.flush();
   expect(storage.data.has(key("a.md"))).toBe(true);
 
@@ -242,25 +242,25 @@ test("un texto demasiado grande no se copia, avisa una sola vez y retira la copi
   expect(problems).toEqual([["too-large", "a.md"]]);
 });
 
-test("si la cuota está llena libera copias caducadas y reintenta; si sigue fallando avisa", () => {
+test("if the quota is full it frees expired copies and retries; if it still fails it warns", () => {
   const { storage, time, store, problems } = setup("w1", { ttlMs: 10_000 });
-  storage.data.set(key("vieja.md"), serializeDraft(draft({ at: time.now() - 20_000 })));
+  storage.data.set(key("old.md"), serializeDraft(draft({ at: time.now() - 20_000 })));
 
-  storage.failWrites = 1; // falla la primera escritura, el reintento funciona
+  storage.failWrites = 1; // the first write fails, the retry works
   store.save("a.md", "x", null);
   store.flush();
   expect(storage.data.has(key("a.md"))).toBe(true);
-  expect(storage.data.has(key("vieja.md"))).toBe(false);
+  expect(storage.data.has(key("old.md"))).toBe(false);
   expect(problems).toEqual([]);
 
-  storage.failWrites = 2; // falla también el reintento
+  storage.failWrites = 2; // the retry fails too
   store.save("b.md", "y", null);
   expect(() => store.flush()).not.toThrow();
   expect(storage.data.has(key("b.md"))).toBe(false);
   expect(problems).toEqual([["quota", "b.md"]]);
 });
 
-test("sin almacenamiento todo son operaciones vacías", () => {
+test("without storage everything is empty operations", () => {
   const store = createDraftStore(null, { owner: "w1" });
   store.save("a.md", "x", null);
   store.flush();
@@ -270,7 +270,7 @@ test("sin almacenamiento todo son operaciones vacías", () => {
   expect(store.load("a.md")).toBeNull();
 });
 
-// --- Ventanas abiertas -----------------------------------------------------------------
+// --- Open windows -----------------------------------------------------------------
 
 function fakeLocks(held: string[] = []) {
   const requested: string[] = [];
@@ -287,15 +287,15 @@ function fakeLocks(held: string[] = []) {
   return { locks, requested, held };
 }
 
-test("holdWindowLock toma un candado con el identificador de la ventana", async () => {
+test("holdWindowLock takes a lock with the window identifier", async () => {
   const { locks, requested } = fakeLocks();
   holdWindowLock("abc", locks);
   expect(requested).toEqual(["markvi-window-abc"]);
   expect(await isWindowAlive("abc", locks)).toBe(true);
-  expect(await isWindowAlive("otra", locks)).toBe(false);
+  expect(await isWindowAlive("other", locks)).toBe(false);
 });
 
-test("isWindowAlive responde que no si no hay Web Locks o falla", async () => {
+test("isWindowAlive answers no if there is no Web Locks or it fails", async () => {
   expect(await isWindowAlive("x", null)).toBe(false);
   expect(await isWindowAlive("x", undefined)).toBe(false);
   const broken: WindowLocks = {
