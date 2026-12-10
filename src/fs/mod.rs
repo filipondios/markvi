@@ -111,12 +111,6 @@ pub async fn read_text(path: &Path) -> std::io::Result<(String, bool)> {
     })
 }
 
-/// `Ok(false)` si el archivo existe y no es UTF-8 válido; `NotFound` se propaga.
-pub async fn is_valid_utf8(path: &Path) -> std::io::Result<bool> {
-    let bytes = tokio::fs::read(path).await?;
-    Ok(std::str::from_utf8(&bytes).is_ok())
-}
-
 fn missing_path() -> HttpError {
     HttpError::new(400, "Missing or invalid path.")
 }
@@ -257,10 +251,16 @@ fn relative_string(root: &Path, real: &Path) -> String {
 }
 
 /// Resultado de un recorrido: archivos Markdown y directorios reales visibles.
+#[derive(Default)]
 pub struct Walk {
     pub entries: Vec<MarkdownEntry>,
     /// Directorios reales (sin seguir symlinks) que debe vigilar el watcher.
     pub dirs: Vec<PathBuf>,
+    /// Prefijos lógicos (`"a/b/"`, `""` para la raíz) cuyo `read_dir` falló por algo
+    /// distinto de "no existe": su contenido es desconocido, no inexistente.
+    pub incomplete: Vec<String>,
+    /// El recorrido entero falló (la tarea bloqueante entró en pánico).
+    pub failed: bool,
 }
 
 fn walk(real_root: &Path, root_dir: &Path, out: &mut Walk) {
@@ -280,7 +280,12 @@ fn walk(real_root: &Path, root_dir: &Path, out: &mut Walk) {
     while let Some(frame) = stack.pop() {
         let reader = match std::fs::read_dir(&frame.dir) {
             Ok(reader) => reader,
-            Err(_) => continue,
+            Err(error) => {
+                if error.kind() != std::io::ErrorKind::NotFound {
+                    out.incomplete.push(frame.prefix.clone());
+                }
+                continue;
+            }
         };
         // Solo los directorios alcanzados sin symlinks (hops == 0) se vigilan.
         if frame.hops == 0 && seen_dirs.insert(frame.dir.clone()) {
@@ -398,17 +403,14 @@ pub async fn walk_tree(root: &Path) -> Walk {
     let root = root.to_path_buf();
     tokio::task::spawn_blocking(move || {
         let real_root = std::fs::canonicalize(&root).unwrap_or(root);
-        let mut out = Walk {
-            entries: Vec::new(),
-            dirs: Vec::new(),
-        };
+        let mut out = Walk::default();
         walk(&real_root, &real_root, &mut out);
         out
     })
     .await
     .unwrap_or(Walk {
-        entries: Vec::new(),
-        dirs: Vec::new(),
+        failed: true,
+        ..Walk::default()
     })
 }
 

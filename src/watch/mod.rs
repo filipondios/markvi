@@ -8,7 +8,7 @@ use notify::{Event as NotifyEvent, RecursiveMode, Watcher};
 use serde::Serialize;
 use std::sync::Mutex as StdMutex;
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeSet, HashMap, HashSet},
     convert::Infallible,
     future::Future,
     path::{Path, PathBuf},
@@ -96,7 +96,7 @@ impl FileWatcher {
         let reconciles = Arc::new(AtomicUsize::new(0));
         let loop_reconciles = reconciles.clone();
         tokio::spawn(async move {
-            let mut known: HashSet<String> = HashSet::new();
+            let mut known: BTreeSet<String> = BTreeSet::new();
             let mut aliases: HashMap<String, Vec<String>> = HashMap::new();
             let mut timers: HashMap<String, tokio::task::JoinHandle<()>> = HashMap::new();
             let mut watches = WatchState::default();
@@ -210,12 +210,17 @@ impl FileWatcher {
                             loop_pending.fetch_sub(1, Ordering::Relaxed);
                         }
                         let abs = root.join(&path);
-                        let info = tokio::fs::metadata(&abs).await.ok();
+                        // Un `stat` suelto es barato y evita un salto al pool por cada tarea.
+                        let info = std::fs::metadata(&abs).ok();
                         if info.as_ref().is_some_and(|info| info.is_file()) {
                             continue;
                         }
                         let prefix = format!("{path}/");
-                        let had_children = known.iter().any(|item| item.starts_with(&prefix));
+                        // O(log N): el primer elemento >= prefijo decide si hay hijos.
+                        let had_children = known
+                            .range(prefix.clone()..)
+                            .next()
+                            .is_some_and(|item| item.starts_with(&prefix));
                         if info.is_none() && !had_children {
                             continue;
                         }
@@ -433,7 +438,7 @@ async fn register_watches(
 #[allow(clippy::too_many_arguments)]
 async fn reconcile<F>(
     root: &Path,
-    known: &mut HashSet<String>,
+    known: &mut BTreeSet<String>,
     aliases: &mut HashMap<String, Vec<String>>,
     tx: &broadcast::Sender<DiskEvent>,
     emit: &F,
@@ -445,33 +450,59 @@ async fn reconcile<F>(
 {
     counter.fetch_add(1, Ordering::Relaxed);
     let walk = fs::walk_tree(root).await;
+    if walk.failed {
+        // Sin información fiable: no se interpreta como que todo se borró.
+        return;
+    }
     register_watches(watcher, &walk.dirs, watches).await;
-    let entries = walk.entries;
-    index_aliases(aliases, &entries);
-    let current: HashSet<String> = entries.iter().map(|entry| entry.path.clone()).collect();
-    let mut missing: Vec<String> = known.difference(&current).cloned().collect();
-    missing.sort();
-    for path in missing {
+    index_aliases(aliases, &walk.entries);
+    let current: BTreeSet<String> = walk.entries.iter().map(|entry| entry.path.clone()).collect();
+    let diff = diff_known(known, current, &walk.incomplete);
+    for path in diff.missing {
         emit(
             DiskEvent {
                 kind: DiskEventKind::Delete,
-                path: path.clone(),
+                path,
             },
             tx,
         );
     }
-    let mut added: Vec<String> = current.difference(known).cloned().collect();
-    added.sort();
-    for path in added {
+    for path in diff.added {
         emit(
             DiskEvent {
                 kind: DiskEventKind::Change,
-                path: path.clone(),
+                path,
             },
             tx,
         );
     }
-    *known = current;
+    *known = diff.next;
+}
+
+struct Diff {
+    missing: Vec<String>,
+    added: Vec<String>,
+    next: BTreeSet<String>,
+}
+
+/// Diferencia entre lo conocido y el recorrido actual. Lo que cuelga de un prefijo
+/// `incomplete` (directorio ilegible) ni se da por borrado ni se pierde de `known`.
+fn diff_known(known: &BTreeSet<String>, current: BTreeSet<String>, incomplete: &[String]) -> Diff {
+    let unknown = |path: &str| incomplete.iter().any(|prefix| path.starts_with(prefix.as_str()));
+    // `BTreeSet` itera en orden: no hace falta ordenar.
+    let missing: Vec<String> = known
+        .iter()
+        .filter(|path| !current.contains(*path) && !unknown(path))
+        .cloned()
+        .collect();
+    let added: Vec<String> = current.difference(known).cloned().collect();
+    let mut next = current;
+    next.extend(known.iter().filter(|path| unknown(path)).cloned());
+    Diff {
+        missing,
+        added,
+        next,
+    }
 }
 
 /// Difusor de eventos y registro de cancelación de los streams SSE.
@@ -677,6 +708,33 @@ mod tests {
         // Si el recuento cambia, se avisa de nuevo.
         let fewer = &dirs[..50];
         assert!(apply_watches(&mut state, fewer, |_| Err(limit_error()), |_| {}).is_some());
+    }
+
+    fn set(items: &[&str]) -> BTreeSet<String> {
+        items.iter().map(|item| item.to_string()).collect()
+    }
+
+    #[test]
+    fn diff_normal_emite_altas_y_bajas() {
+        let known = set(&["a.md", "d/b.md"]);
+        let diff = diff_known(&known, set(&["a.md", "c.md"]), &[]);
+        assert_eq!(diff.missing, vec!["d/b.md"]);
+        assert_eq!(diff.added, vec!["c.md"]);
+        assert_eq!(diff.next, set(&["a.md", "c.md"]));
+    }
+
+    #[test]
+    fn diff_con_directorio_ilegible_no_borra_su_contenido() {
+        let known = set(&["a.md", "d/b.md", "d/s/c.md", "otro.md"]);
+        // `d/` no se pudo leer; `otro.md` sí desapareció.
+        let diff = diff_known(&known, set(&["a.md"]), &["d/".to_string()]);
+        assert_eq!(diff.missing, vec!["otro.md"]);
+        assert!(diff.added.is_empty());
+        assert_eq!(diff.next, set(&["a.md", "d/b.md", "d/s/c.md"]));
+        // Raíz ilegible: no se borra nada.
+        let diff = diff_known(&known, BTreeSet::new(), &[String::new()]);
+        assert!(diff.missing.is_empty());
+        assert_eq!(diff.next, known);
     }
 
     #[test]
