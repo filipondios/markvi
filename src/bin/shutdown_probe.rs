@@ -1,4 +1,4 @@
-//! Sonda de tests: usa la misma función de apagado que el servidor real.
+//! Test probe: uses the same shutdown function as the real server.
 use markvi_server::watch::install_shutdown_signals;
 
 #[tokio::main]

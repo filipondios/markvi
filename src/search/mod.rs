@@ -1,6 +1,6 @@
-//! Búsqueda y backlinks literales sobre Markdown.
-//! El query se escapa en TS (`escapeRegExp`), así que aquí es búsqueda literal:
-//! no se necesita el crate `regex`. El plegado de-case replica `/i` sin `u` de Bun.
+//! Literal search and backlinks over Markdown.
+//! The query is escaped in TS (`escapeRegExp`), so this is literal search here:
+//! the `regex` crate is not needed. Case folding replicates Bun's `/i` without `u`.
 
 use crate::{
     core::pure::{self, is_case_sensitive, is_markdown_path, wiki_links, WikiIndex},
@@ -9,7 +9,7 @@ use crate::{
 use futures_util::{stream, StreamExt};
 use std::sync::Arc;
 
-/// Resultado por archivo: el contrato TS usa `hits` aquí y `results` en el agregado.
+/// Per-file result: the TS contract uses `hits` here and `results` in the aggregate.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct FileHits {
     pub hits: Vec<crate::core::pure::SearchHit>,
@@ -43,8 +43,8 @@ impl Default for ScanOptions {
     }
 }
 
-/// Equivale a `String.prototype.toLowerCase()` de un solo carácter con las
-/// excepciones observadas en Bun para `/i` sin bandera `u`.
+/// Equivalent to single-character `String.prototype.toLowerCase()` with the
+/// exceptions observed in Bun for `/i` without the `u` flag.
 fn fold(c: char) -> char {
     match c {
         'ς' => 'σ',
@@ -82,7 +82,7 @@ fn split_lines(text: &str) -> Vec<&str> {
     lines
 }
 
-/// Query plegada una sola vez por búsqueda (o por llamada directa).
+/// Query folded once per search (or per direct call).
 fn folded_query(query: &str, sensitive: bool) -> Vec<char> {
     if sensitive {
         query.chars().collect()
@@ -110,7 +110,7 @@ fn contains_ascii_ci(text: &str, query: &str) -> bool {
     })
 }
 
-/// Rangos UTF-16 de las coincidencias literales no solapadas de `query` en `line`.
+/// UTF-16 ranges of the non-overlapping literal matches of `query` in `line`.
 fn literal_ranges(
     line: &str,
     query: &str,
@@ -120,7 +120,7 @@ fn literal_ranges(
     if folded.is_empty() {
         return Vec::new();
     }
-    // Prefiltro por línea: evita materializar caracteres y offsets si no hay match.
+    // Per-line prefilter: avoids materializing chars and offsets if there is no match.
     if sensitive {
         if !line.contains(query) {
             return Vec::new();
@@ -128,7 +128,7 @@ fn literal_ranges(
     } else if query.is_ascii() && !contains_ascii_ci(line, query) {
         return Vec::new();
     }
-    // ASCII: byte offset == UTF-16 offset, sin char_indices ni Vec<char>.
+    // ASCII: byte offset == UTF-16 offset, no char_indices or Vec<char>.
     if line.is_ascii() && query.is_ascii() {
         if sensitive {
             return line
@@ -156,7 +156,7 @@ fn literal_ranges(
     }
 
     let chars: Vec<char> = line.chars().collect();
-    // Plegar una sola vez por línea, no en cada posición candidata.
+    // Fold once per line, not at every candidate position.
     let folded_line: Vec<char> = chars
         .iter()
         .copied()
@@ -184,7 +184,7 @@ fn literal_ranges(
     ranges
 }
 
-/// Recorta la línea como JS `buildHit`: índices y longitudes en unidades UTF-16.
+/// Trims the line like JS `buildHit`: indices and lengths in UTF-16 units.
 pub fn build_hit(
     path: &str,
     line: usize,
@@ -243,7 +243,7 @@ pub fn search_text(path: &str, text: &str, query: &str, per_file: usize) -> File
     search_text_prepared(path, text, query, per_file, sensitive, &folded)
 }
 
-/// Misma búsqueda, con `sensitive` y la query plegada calculados una sola vez.
+/// Same search, with `sensitive` and the folded query computed once.
 fn search_text_prepared(
     path: &str,
     text: &str,
@@ -259,7 +259,7 @@ fn search_text_prepared(
     if folded.is_empty() {
         return empty();
     }
-    // Prefiltro: sin candidato no hay que dividir el texto en líneas.
+    // Prefilter: without a candidate there is no need to split the text into lines.
     if sensitive {
         if !text.contains(query) {
             return empty();
@@ -291,7 +291,7 @@ fn empty_hits() -> FileHits {
     }
 }
 
-/// Escanea los archivos Markdown visibles aplicando `search_file`.
+/// Scans the visible Markdown files applying `search_file`.
 pub async fn scan_markdown<F>(
     root: &std::path::Path,
     options: ScanOptions,
@@ -320,7 +320,7 @@ where
         let search_file = Arc::clone(&search_file);
         async move {
             let file = root.join(&path);
-            // El metadata evita abrir/leer archivos obviamente demasiado grandes.
+            // Metadata avoids opening/reading obviously too large files.
             match tokio::fs::metadata(&file).await {
                 Ok(metadata) if metadata.len() <= max_file_bytes => {}
                 _ => return empty_hits(),
@@ -350,8 +350,8 @@ where
         }
     });
 
-    // `buffered` conserva el orden de entrada; al alcanzar el límite se deja
-    // de consumir el stream y se cancelan las lecturas que aún estén pendientes.
+    // `buffered` preserves input order; when the limit is reached it stops
+    // consuming the stream and cancels reads that are still pending.
     let mut pending = stream::iter(tasks).buffered(concurrency);
     let mut results = Vec::new();
     let mut full = false;
@@ -414,14 +414,14 @@ fn may_have_links(line: &str) -> bool {
     line.contains("[[") || contains_ascii_ci(line, ".md")
 }
 
-/// Sustituye por espacios el código en línea, conservando longitudes UTF-16.
+/// Replaces inline code with spaces, preserving UTF-16 lengths.
 ///
-/// El cierre válido de una apertura de `ticks` acentos graves es la primera
-/// tirada posterior con longitud `>= ticks` (la regex TS exige que el
-/// delimitador no tenga más acentos graves a continuación). Las tiradas se
-/// calculan en una pasada; `min_failed` recuerda la menor apertura sin cierre,
-/// porque cualquier apertura mayor tampoco lo tendrá. Sin esto, cada apertura
-/// sin cierre reescaneaba hasta el final de la línea (cuadrático).
+/// The valid close for an opening run of `ticks` backticks is the first
+/// subsequent run with length `>= ticks` (the TS regex requires that the
+/// delimiter not be followed by more backticks). Runs are computed in a
+/// single pass; `min_failed` remembers the smallest unclosed opening,
+/// because any larger opening will also be unclosed. Without this, every
+/// unclosed opening rescanned to the end of the line (quadratic).
 fn mask_inline_code(line: &str) -> String {
     let tick = b'`' as u16;
     let units: Vec<u16> = line.encode_utf16().collect();
@@ -465,8 +465,8 @@ fn mask_inline_code(line: &str) -> String {
     String::from_utf16_lossy(&masked)
 }
 
-/// Para cada posición, el primer índice `>= i` cuya unidad cumple `stop`
-/// (o `len` si no hay). Una pasada hacia atrás; las consultas pasan a O(1).
+/// For each position, the first index `>= i` whose unit satisfies `stop`
+/// (or `len` if there is none). A backward pass; queries become O(1).
 fn next_matching(units: &[u16], stop: impl Fn(u16) -> bool) -> Vec<usize> {
     let mut next = vec![units.len(); units.len() + 1];
     let mut found = units.len();
@@ -484,8 +484,8 @@ fn markdown_links(line: &str) -> Vec<((usize, usize), String)> {
     let units: Vec<u16> = line.encode_utf16().collect();
     let (nl, close, open_paren) = (b'\n' as u16, b']' as u16, b'(' as u16);
     let (paren, space, gt) = (b')' as u16, b' ' as u16, b'>' as u16);
-    // Tablas de "siguiente delimitador": sin ellas, cada `[` con `](` sin `)`
-    // reescaneaba hasta el final de la línea (cuadrático).
+    // "Next delimiter" tables: without them, each `[` with `](` but no `)`
+    // rescanned to the end of the line (quadratic).
     let next_close = next_matching(&units, |c| c == close || c == nl);
     let next_non_space = next_matching(&units, |c| c != space);
     let next_angle_end = next_matching(&units, |c| c == gt || c == nl);
@@ -497,7 +497,7 @@ fn markdown_links(line: &str) -> Vec<((usize, usize), String)> {
             at += 1;
             continue;
         }
-        // Descarta imágenes `![...]` y busca `](...)`.
+        // Skips `![...]` images and looks for `](...)`.
         if at > 0 && units[at - 1] == b'!' as u16 {
             at += 1;
             continue;
@@ -555,8 +555,8 @@ pub fn extract_links(source: &str) -> Vec<FoundLink> {
             let ticks = trimmed.chars().take_while(|c| Some(*c) == symbol).count();
             if ticks >= 3 {
                 let rest = trimmed[ticks..].trim();
-                // CommonMark: el info-string de una valla de backticks no puede
-                // contener backticks; esa línea es texto normal.
+                // CommonMark: the info string of a backtick fence cannot
+                // contain backticks; that line is plain text.
                 if symbol == Some('`') && rest.contains('`') {
                     None
                 } else {
@@ -732,7 +732,7 @@ mod tests {
             while cursor + ticks < units.len() && units[cursor + ticks] == b'`' as u16 {
                 ticks += 1;
             }
-            // La regex TS exige que el delimitador de cierre no tenga más acentos graves.
+            // The TS regex requires that the closing delimiter not be followed by more backticks.
             let mut end = cursor + ticks;
             let mut found = None;
             while end + ticks <= units.len() {
@@ -759,8 +759,8 @@ mod tests {
     fn markdown_links_reference(line: &str) -> Vec<((usize, usize), String)> {
         let mut out = Vec::new();
         let units: Vec<u16> = line.encode_utf16().collect();
-        // Para cada posición, índice del siguiente `]` o salto de línea. Se calcula
-        // en una pasada y evita volver a recorrer el sufijo por cada `[`.
+        // For each position, the index of the next `]` or line break. Computed
+        // in one pass, avoiding a rescan of the suffix for every `[`.
         let mut next_close = vec![units.len(); units.len() + 1];
         let mut next = units.len();
         for index in (0..units.len()).rev() {
@@ -775,7 +775,7 @@ mod tests {
                 at += 1;
                 continue;
             }
-            // Descarta imágenes `![...]` y busca `](...)`.
+            // Skips `![...]` images and looks for `](...)`.
             if at > 0 && units[at - 1] == b'!' as u16 {
                 at += 1;
                 continue;
@@ -844,7 +844,7 @@ mod tests {
     }
 
     #[test]
-    fn mask_inline_code_equivale_a_la_referencia() {
+    fn mask_inline_code_matches_reference() {
         let mut seed = 42;
         let alphabet = ['`', '`', '`', 'a', ' ', '[', 'é', '😀'];
         for _ in 0..2000 {
@@ -861,8 +861,8 @@ mod tests {
     }
 
     #[test]
-    #[cfg_attr(debug_assertions, ignore = "umbral de tiempo solo en release")]
-    fn mask_inline_code_adversarial_es_lineal() {
+    #[cfg_attr(debug_assertions, ignore = "time threshold only in release")]
+    fn mask_inline_code_adversarial_is_linear() {
         let mut line = String::from("[[");
         for ticks in (1..=1900).rev() {
             line.push_str(&"`".repeat(ticks));
@@ -876,8 +876,8 @@ mod tests {
     use super::{decode_percent, mask_inline_code, markdown_links};
 
     #[test]
-    fn decode_percent_no_panica_con_multibyte_y_deja_literal_invalido() {
-        // %aé corta un carácter UTF-8: antes hacía panic en el slice &str.
+    fn decode_percent_does_not_panic_on_multibyte_and_leaves_invalid_literal() {
+        // %aé cuts a UTF-8 character: it used to panic in the &str slice.
         assert_eq!(decode_percent("%aé.md"), "%aé.md");
         assert_eq!(decode_percent("%41"), "A");
         assert_eq!(decode_percent("%+4"), "%+4");
@@ -885,26 +885,26 @@ mod tests {
     }
 
     #[test]
-    fn found_link_no_clona_la_linea_completa() {
+    fn found_link_does_not_clone_whole_line() {
         assert!(
             std::mem::size_of::<super::FoundLink>() <= 64,
-            "FoundLink sigue guardando una copia de la línea por enlace"
+            "FoundLink still stores a copy of the line per link"
         );
     }
 
     #[test]
-    fn markdown_links_lineal_en_corchetes_sin_destino() {
+    fn markdown_links_linear_on_brackets_without_destination() {
         let line = format!("{}]", "[".repeat(100_000));
         let start = std::time::Instant::now();
         assert!(super::markdown_links(&line).is_empty());
         assert!(
             start.elapsed() < std::time::Duration::from_millis(100),
-            "markdown_links tardó {:?} con 100k corchetes",
+            "markdown_links took {:?} with 100k brackets",
             start.elapsed()
         );
     }
     #[test]
-    fn markdown_links_equivale_a_la_referencia() {
+    fn markdown_links_matches_reference() {
         let mut seed = 7;
         let alphabet = [
             '[', '[', ']', ']', '(', '(', ')', ')', '<', '>', ' ', ' ', '!', 'a', 'b', '.', 'm',
@@ -922,16 +922,16 @@ mod tests {
             );
         }
         for line in [
-            "[a](b.md) y [c](<d e.md>) y ![i](x.md) [x]( y.md )",
-            "[[nota]] [a](b.md \"titulo\")",
+            "[a](b.md) and [c](<d e.md>) and ![i](x.md) [x]( y.md )",
+            "[[note]] [a](b.md \"title\")",
         ] {
             assert_eq!(markdown_links(line), markdown_links_reference(line));
         }
     }
 
     #[test]
-    #[cfg_attr(debug_assertions, ignore = "umbral de tiempo solo en release")]
-    fn markdown_links_adversarial_es_lineal() {
+    #[cfg_attr(debug_assertions, ignore = "time threshold only in release")]
+    fn markdown_links_adversarial_is_linear() {
         let n = 250_000;
         let lines = [
             format!("{}](a{}", "[".repeat(n), "x".repeat(n)),

@@ -1,6 +1,6 @@
-//! Watcher y canal SSE.
-//! `notify` emite eventos de directorio; encima se mantiene el conjunto de
-//! archivos conocidos, el debounce de 80 ms y los alias por symlink.
+//! Watcher and SSE channel.
+//! `notify` emits directory events; on top of it the set of
+//! known files, the 80 ms debounce and the symlink aliases are maintained.
 
 use crate::fs::{self, MarkdownEntry};
 use futures_core::Stream;
@@ -27,7 +27,7 @@ use tokio::{
 use tokio_stream::wrappers::BroadcastStream;
 
 pub const DEBOUNCE_MS: u64 = 80;
-/// Ventana en la que varias peticiones de reconciliación se funden en una.
+/// Window in which several reconciliation requests are merged into one.
 const RECONCILE_COALESCE_MS: u64 = 25;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -35,8 +35,8 @@ const RECONCILE_COALESCE_MS: u64 = 25;
 pub enum DiskEventKind {
     Change,
     Delete,
-    /// El watcher perdió eventos (desbordamiento de inotify): los clientes deben
-    /// reconsultar. Se emite al cliente como evento SSE `resync`, nunca como dato.
+    /// The watcher lost events (inotify overflow): clients must
+    /// re-query. It is emitted to the client as an SSE `resync` event, never as data.
     Resync,
 }
 
@@ -78,7 +78,7 @@ impl FileWatcher {
         }) {
             Ok(watcher) => Arc::new(Mutex::new(Some(watcher))),
             Err(error) => {
-                // Sin live-reload, pero el servidor sigue arrancando.
+                // No live-reload, but the server still starts.
                 eprintln!("Could not watch the directory: {error}");
                 Arc::new(Mutex::new(None))
             }
@@ -116,8 +116,8 @@ impl FileWatcher {
                 };
                 match input {
                     Input::Init => {
-                        // Primero se registran los watches y después se toma la
-                        // instantánea: un cambio durante el arranque no se pierde.
+                        // First the watches are registered and then the
+                        // snapshot is taken: a change during startup is not lost.
                         let first = fs::walk_tree(&root).await;
                         register_watches(&loop_watcher, &first.dirs, &mut watches).await;
                         let walk = fs::walk_tree(&root).await;
@@ -135,9 +135,9 @@ impl FileWatcher {
                             }
                         };
                         if event.need_rescan() {
-                            // IN_Q_OVERFLOW: se perdieron eventos y no hay rutas.
-                            // Reconciliar detecta altas/bajas; el resync cubre las
-                            // modificaciones de archivos ya conocidos.
+                            // IN_Q_OVERFLOW: events were lost and there are no paths.
+                            // Reconciliation detects additions/deletions; resync covers
+                            // modifications of already-known files.
                             request_reconcile(&mut reconcile_timer, &event_tx);
                             emit(
                                 DiskEvent {
@@ -210,13 +210,13 @@ impl FileWatcher {
                             loop_pending.fetch_sub(1, Ordering::Relaxed);
                         }
                         let abs = root.join(&path);
-                        // Un `stat` suelto es barato y evita un salto al pool por cada tarea.
+                        // A standalone `stat` is cheap and avoids a jump to the pool for each task.
                         let info = std::fs::metadata(&abs).ok();
                         if info.as_ref().is_some_and(|info| info.is_file()) {
                             continue;
                         }
                         let prefix = format!("{path}/");
-                        // O(log N): el primer elemento >= prefijo decide si hay hijos.
+                        // O(log N): the first element >= prefix decides whether there are children.
                         let had_children = known
                             .range(prefix.clone()..)
                             .next()
@@ -262,14 +262,14 @@ impl FileWatcher {
         }
     }
 
-    /// Simula el aviso de desbordamiento de inotify (solo para tests).
+    /// Simulates an inotify overflow warning (for tests only).
     #[doc(hidden)]
     pub fn inject_rescan(&self) {
         let event = NotifyEvent::new(notify::EventKind::Other).set_flag(notify::event::Flag::Rescan);
         let _ = self.input.send(Input::Notify(Ok(event)));
     }
 
-    /// Reconciliaciones completas ejecutadas (recorrido del árbol + diff de archivos).
+    /// Full reconciliations performed (tree walk + file diff).
     pub fn reconcile_count(&self) -> usize {
         self.reconciles.load(Ordering::Relaxed)
     }
@@ -343,7 +343,7 @@ fn schedule(
     timers.insert(key, handle);
 }
 
-/// Pide una reconciliación completa; las peticiones dentro de la ventana se agrupan.
+/// Requests a full reconciliation; requests within the window are grouped.
 fn request_reconcile(
     slot: &mut Option<tokio::task::JoinHandle<()>>,
     tx: &mpsc::UnboundedSender<Input>,
@@ -358,12 +358,12 @@ fn request_reconcile(
     }));
 }
 
-/// Directorios vigilados y los que fallaron por el límite del SO.
+/// Watched directories and those that failed due to the OS limit.
 #[derive(Default)]
 struct WatchState {
     watched: HashSet<PathBuf>,
     failed: HashSet<PathBuf>,
-    /// Último recuento avisado; evita repetir la misma línea.
+    /// Last reported count; avoids repeating the same line.
     reported: usize,
 }
 
@@ -372,9 +372,9 @@ fn is_not_found(error: &notify::Error) -> bool {
         || matches!(&error.kind, notify::ErrorKind::Io(io) if io.kind() == std::io::ErrorKind::NotFound)
 }
 
-/// Re-registra todos los directorios (idempotente en inotify: un directorio
-/// borrado y recreado pierde su watch en el kernel) y descarta los que ya no
-/// existen. Devuelve, como mucho, un aviso por cambio en el recuento de fallos.
+/// Re-registers all directories (idempotent on inotify: a deleted and
+/// recreated directory loses its watch in the kernel) and discards those that
+/// no longer exist. Returns, at most, one warning per change in the failure count.
 fn apply_watches(
     state: &mut WatchState,
     dirs: &[PathBuf],
@@ -451,7 +451,7 @@ async fn reconcile<F>(
     counter.fetch_add(1, Ordering::Relaxed);
     let walk = fs::walk_tree(root).await;
     if walk.failed {
-        // Sin información fiable: no se interpreta como que todo se borró.
+        // Without reliable information: it is not interpreted as everything being deleted.
         return;
     }
     register_watches(watcher, &walk.dirs, watches).await;
@@ -485,11 +485,11 @@ struct Diff {
     next: BTreeSet<String>,
 }
 
-/// Diferencia entre lo conocido y el recorrido actual. Lo que cuelga de un prefijo
-/// `incomplete` (directorio ilegible) ni se da por borrado ni se pierde de `known`.
+/// Difference between the known and the current walk. Anything under an
+/// `incomplete` prefix (unreadable directory) is neither considered deleted nor lost from `known`.
 fn diff_known(known: &BTreeSet<String>, current: BTreeSet<String>, incomplete: &[String]) -> Diff {
     let unknown = |path: &str| incomplete.iter().any(|prefix| path.starts_with(prefix.as_str()));
-    // `BTreeSet` itera en orden: no hace falta ordenar.
+    // `BTreeSet` iterates in order: no need to sort.
     let missing: Vec<String> = known
         .iter()
         .filter(|path| !current.contains(*path) && !unknown(path))
@@ -505,16 +505,16 @@ fn diff_known(known: &BTreeSet<String>, current: BTreeSet<String>, incomplete: &
     }
 }
 
-/// Difusor de eventos y registro de cancelación de los streams SSE.
+/// Event broadcaster and cancellation registry for SSE streams.
 pub struct SseHub {
     events: broadcast::Sender<DiskEvent>,
     cancels: StdMutex<std::collections::HashMap<u64, oneshot::Sender<()>>>,
-    /// Tras `cancel_all`, las suscripciones nuevas nacen ya canceladas.
+    /// After `cancel_all`, new subscriptions are born already canceled.
     closed: std::sync::atomic::AtomicBool,
     next_id: std::sync::atomic::AtomicU64,
 }
 
-/// Elimina su registro de cancelación cuando el stream SSE se suelta.
+/// Removes its cancellation registry entry when the SSE stream is dropped.
 pub struct CancelGuard {
     hub: Arc<SseHub>,
     id: u64,
@@ -554,8 +554,8 @@ impl SseHub {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         if let Ok(mut cancels) = self.cancels.lock() {
             if self.closed.load(Ordering::Acquire) {
-                // Llegó tras el cierre: sin esto el stream nunca terminaría y
-                // el apagado ordenado esperaría al cliente indefinidamente.
+                // It arrived after the close: without this the stream would never end and
+                // the graceful shutdown would wait for the client indefinitely.
                 let _ = tx.send(());
             } else {
                 cancels.insert(id, tx);
@@ -603,7 +603,7 @@ impl SseHub {
     }
 }
 
-/// Stream manual: combina eventos, heartbeat `: ping` y cancelación sin dependencias extra.
+/// Manual stream: combines events, `: ping` heartbeat and cancellation without extra dependencies.
 pub struct EventStream {
     events: BroadcastStream<DiskEvent>,
     heartbeat: Interval,
@@ -631,8 +631,8 @@ impl Stream for EventStream {
             Poll::Ready(Some(Err(
                 tokio_stream::wrappers::errors::BroadcastStreamRecvError::Lagged(_),
             ))) => {
-                // El cliente perdió eventos: avisar para que reconsulte el estado,
-                // pero mantener la conexión abierta.
+                // The client lost events: notify it to re-query the state,
+                // but keep the connection open.
                 return Poll::Ready(Some(Ok(Event::default().event("resync").data("{}"))));
             }
             Poll::Ready(None) => return Poll::Ready(None),
@@ -645,10 +645,10 @@ impl Stream for EventStream {
     }
 }
 
-/// Señales de apagado compartidas por el servidor real y la sonda de tests.
-/// Registra los manejadores de SIGINT/SIGTERM **ya** y devuelve el futuro que espera
-/// a cualquiera de ellos. Llamarla antes de anunciar que el servidor está listo evita
-/// que una señal temprana mate el proceso con la acción por defecto, sin apagado ordenado.
+/// Shutdown signals shared by the real server and the test probe.
+/// Registers the SIGINT/SIGTERM handlers **now** and returns the future that waits
+/// for either of them. Calling it before announcing that the server is ready avoids
+/// an early signal killing the process with the default action, without a graceful shutdown.
 pub fn install_shutdown_signals() -> impl std::future::Future<Output = ()> + Send + 'static {
     #[cfg(unix)]
     let (interrupt, terminate) = {
@@ -695,7 +695,7 @@ mod tests {
     }
 
     #[test]
-    fn limite_avisa_una_sola_vez_en_varias_pasadas() {
+    fn limit_warns_once_across_several_passes() {
         let dirs: Vec<PathBuf> = (0..100).map(|i| PathBuf::from(format!("/v/d{i}"))).collect();
         let mut state = WatchState::default();
         let mut lines = 0;
@@ -705,7 +705,7 @@ mod tests {
             }
         }
         assert_eq!(lines, 1);
-        // Si el recuento cambia, se avisa de nuevo.
+        // If the count changes, it warns again.
         let fewer = &dirs[..50];
         assert!(apply_watches(&mut state, fewer, |_| Err(limit_error()), |_| {}).is_some());
     }
@@ -715,7 +715,7 @@ mod tests {
     }
 
     #[test]
-    fn diff_normal_emite_altas_y_bajas() {
+    fn diff_normal_emits_additions_and_deletions() {
         let known = set(&["a.md", "d/b.md"]);
         let diff = diff_known(&known, set(&["a.md", "c.md"]), &[]);
         assert_eq!(diff.missing, vec!["d/b.md"]);
@@ -724,21 +724,21 @@ mod tests {
     }
 
     #[test]
-    fn diff_con_directorio_ilegible_no_borra_su_contenido() {
-        let known = set(&["a.md", "d/b.md", "d/s/c.md", "otro.md"]);
-        // `d/` no se pudo leer; `otro.md` sí desapareció.
+    fn diff_with_unreadable_directory_does_not_delete_its_content() {
+        let known = set(&["a.md", "d/b.md", "d/s/c.md", "other.md"]);
+        // `d/` could not be read; `other.md` did disappear.
         let diff = diff_known(&known, set(&["a.md"]), &["d/".to_string()]);
-        assert_eq!(diff.missing, vec!["otro.md"]);
+        assert_eq!(diff.missing, vec!["other.md"]);
         assert!(diff.added.is_empty());
         assert_eq!(diff.next, set(&["a.md", "d/b.md", "d/s/c.md"]));
-        // Raíz ilegible: no se borra nada.
+        // Unreadable root: nothing is deleted.
         let diff = diff_known(&known, BTreeSet::new(), &[String::new()]);
         assert!(diff.missing.is_empty());
         assert_eq!(diff.next, known);
     }
 
     #[test]
-    fn path_not_found_no_cuenta_como_fallo() {
+    fn path_not_found_does_not_count_as_failure() {
         let dirs = vec![PathBuf::from("/v/a")];
         let mut state = WatchState::default();
         let warning = apply_watches(
@@ -752,7 +752,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn rescan_emite_resync_y_reconcilia() {
+    async fn rescan_emits_resync_and_reconciles() {
         let temp = std::env::temp_dir().join(format!("markvi-rescan-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&temp);
         std::fs::create_dir_all(&temp).unwrap();
@@ -764,7 +764,7 @@ mod tests {
         watcher.inject_rescan();
         let event = tokio::time::timeout(Duration::from_secs(2), events.recv())
             .await
-            .expect("sin evento")
+            .expect("no event")
             .unwrap();
         assert_eq!(event.kind, DiskEventKind::Resync);
         tokio::time::sleep(Duration::from_millis(300)).await;
@@ -774,7 +774,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn timers_vuelven_a_cero_tras_el_reposo() {
+    async fn timers_reset_after_quiet_period() {
         let temp = std::env::temp_dir().join(format!("markvi-timers-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&temp);
         std::fs::create_dir_all(&temp).unwrap();
@@ -797,7 +797,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn lagged_emite_resync_y_el_stream_sigue_abierto() {
+    async fn lagged_emits_resync_and_stream_stays_open() {
         let (tx, _) = broadcast::channel::<DiskEvent>(2);
         let hub = std::sync::Arc::new(SseHub::from_sender(tx.clone()));
         let (receiver, cancel, guard) = hub.subscribe();
@@ -813,22 +813,22 @@ mod tests {
         let first = stream
             .next()
             .await
-            .expect("stream cerrado")
-            .expect("evento");
+            .expect("stream closed")
+            .expect("event");
         let rendered = render(first).await;
         assert!(
             rendered.contains("event: resync\ndata: {}\n\n"),
             "{rendered:?}"
         );
 
-        // El stream sigue abierto y entrega los eventos que quedaron en el buffer.
+        // The stream stays open and delivers the events left in the buffer.
         let mut saw_normal = false;
         for _ in 0..8 {
             let event = stream
                 .next()
                 .await
-                .expect("stream cerrado tras resync")
-                .expect("evento");
+                .expect("stream closed after resync")
+                .expect("event");
             let rendered = render(event).await;
             if !rendered.contains("event: resync") {
                 assert!(rendered.contains("data:"), "{rendered:?}");
@@ -836,6 +836,6 @@ mod tests {
                 break;
             }
         }
-        assert!(saw_normal, "el stream solo emitía resync");
+        assert!(saw_normal, "the stream only emitted resync");
     }
 }

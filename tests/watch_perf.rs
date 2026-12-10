@@ -1,10 +1,10 @@
-//! El watcher no se atasca al borrar muchos archivos que no son Markdown (solo release).
+//! The watcher does not get stuck when deleting many non-Markdown files (release only).
 use markvi_server::watch::FileWatcher;
 use std::time::{Duration, Instant};
 
 #[tokio::test(flavor = "multi_thread")]
-#[cfg_attr(debug_assertions, ignore = "umbral de tiempo solo en release")]
-async fn borrar_muchos_no_md_no_retrasa_el_siguiente_evento() {
+#[cfg_attr(debug_assertions, ignore = "timing threshold only in release")]
+async fn deleting_many_non_md_files_does_not_delay_the_next_event() {
     let root = std::env::temp_dir().join(format!("markvi-wperf-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     for dir in 0..300 {
@@ -27,7 +27,7 @@ async fn borrar_muchos_no_md_no_retrasa_el_siguiente_evento() {
     for file in 0..10_000 {
         std::fs::remove_file(root.join(format!("img/{file}.png"))).unwrap();
     }
-    std::fs::write(root.join("n0/0.md"), "cambiado").unwrap();
+    std::fs::write(root.join("n0/0.md"), "changed").unwrap();
     let start = Instant::now();
     let mut latency = None;
     while start.elapsed() < Duration::from_secs(30) {
@@ -38,9 +38,9 @@ async fn borrar_muchos_no_md_no_retrasa_el_siguiente_evento() {
             }
         }
     }
-    let latency = latency.expect("no llegó el evento del .md");
-    eprintln!("latencia del evento .md tras borrar 10000 png: {latency:?}");
-    assert!(latency < Duration::from_millis(300), "latencia de {latency:?}");
+    let latency = latency.expect("the .md event did not arrive");
+    eprintln!(".md event latency after deleting 10000 png: {latency:?}");
+    assert!(latency < Duration::from_millis(300), "latency of {latency:?}");
     watcher.close();
     let _ = std::fs::remove_dir_all(&root);
 }

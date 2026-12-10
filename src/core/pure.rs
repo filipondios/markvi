@@ -1,5 +1,5 @@
-//! Núcleo puro del servidor: rutas, wiki y valores por defecto.
-//! Sin Node, Bun ni DOM. Las firmas y el orden de campos siguen a los tests de `src/`.
+//! Pure server core: paths, wiki and default values.
+//! No Node, Bun or DOM. The signatures and field order follow the tests in `src/`.
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -25,7 +25,7 @@ pub(crate) fn utf16_len(text: &str) -> usize {
     text.chars().map(|c| c.len_utf16()).sum()
 }
 
-/// Decodificación estricta de `%XX`; `None` si hay un escape inválido.
+/// Strict `%XX` decoding; `None` on an invalid escape.
 pub(crate) fn percent_decode(value: &str) -> Option<String> {
     let bytes = value.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -72,7 +72,7 @@ pub fn is_safe_path(path: &str) -> bool {
         .all(|s| !s.is_empty() && s != ".." && !s.starts_with('.'))
 }
 
-/// Equivale a `encodeURIComponent`: deja A-Z a-z 0-9 - _ . ! ~ * ' ( ).
+/// Equivalent to `encodeURIComponent`: leaves A-Z a-z 0-9 - _ . ! ~ * ' ( ).
 pub fn encode_uri_component(value: &str) -> String {
     let mut out = String::new();
     for byte in value.as_bytes() {
@@ -230,7 +230,7 @@ pub struct SearchHit {
     pub path: String,
     pub line: u32,
     pub text: String,
-    /// Rangos UTF-16 `[desde, hasta)`, como en el navegador.
+    /// UTF-16 ranges `[start, end)`, as in the browser.
     pub matches: Vec<(usize, usize)>,
 }
 
@@ -251,7 +251,7 @@ fn forbidden_link_char(c: char) -> bool {
     matches!(c, '[' | ']' | '\n')
 }
 
-/// Parsea el contenido entre `[[` y `]]` con la misma gramática que el regex TS.
+/// Parses the content between `[[` and `]]` with the same grammar as the TS regex.
 pub fn parse_wiki_link(inner: &str) -> Option<WikiRef> {
     if inner.chars().any(forbidden_link_char) {
         return None;
@@ -272,8 +272,8 @@ pub fn parse_wiki_link(inner: &str) -> Option<WikiRef> {
     }
 }
 
-/// Todas las coincidencias `[[...]]` de un texto: (offset UTF-16, texto, referencia).
-/// Escanea solo hasta el primer `[`, `]` o `\n` tras `[[`, así que es lineal.
+/// All `[[...]]` matches in a text: (UTF-16 offset, text, reference).
+/// Scans only up to the first `[`, `]` or `\n` after `[[`, so it is linear.
 pub fn wiki_links(text: &str) -> Vec<(usize, String, WikiRef)> {
     let mut out = Vec::new();
     let bytes = text.as_bytes();
@@ -285,7 +285,7 @@ pub fn wiki_links(text: &str) -> Vec<(usize, String, WikiRef)> {
             let mut inner_utf16 = 0usize;
             let mut close = None;
             while j < bytes.len() {
-                let c = text[j..].chars().next().expect("índice de byte válido");
+                let c = text[j..].chars().next().expect("valid byte index");
                 match c {
                     ']' => {
                         if bytes.get(j + 1) == Some(&b']') {
@@ -309,14 +309,14 @@ pub fn wiki_links(text: &str) -> Vec<(usize, String, WikiRef)> {
                 i = j + 2;
                 continue;
             }
-            // Candidato fallido: saltar directamente al carácter prohibido.
+            // Failed candidate: jump straight to the forbidden character.
             if j > i + 2 {
                 utf16 += 2 + inner_utf16;
                 i = j;
                 continue;
             }
         }
-        let c = text[i..].chars().next().expect("índice de byte válido");
+        let c = text[i..].chars().next().expect("valid byte index");
         utf16 += c.len_utf16();
         i += c.len_utf8();
     }
@@ -337,7 +337,7 @@ pub fn wiki_label(ref_: &WikiRef) -> String {
     }
 }
 
-/// Slug de título: quita lo que no sea letra, número, espacio, `_` o `-`.
+/// Title slug: removes anything that is not a letter, number, space, `_` or `-`.
 pub fn heading_slug(text: &str) -> String {
     let cleaned: String = text
         .trim()
@@ -414,7 +414,7 @@ impl WikiIndex {
         Self { by_name }
     }
 
-    /// Resolución Obsidian-style; el desempate final usa orden de bytes, no ICU.
+    /// Obsidian-style resolution; the final tie-break uses byte order, not ICU.
     pub fn resolve(&self, target: &str, from: &str) -> Option<String> {
         let mut raw = target.trim().replace('\\', "/");
         while raw.contains("//") {

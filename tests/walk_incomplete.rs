@@ -1,5 +1,5 @@
-//! Un directorio ilegible es "desconocido", no "borrado". Se omiten si los permisos
-//! no se aplican (p. ej. ejecutando como root).
+//! An unreadable directory is "unknown", not "deleted". They are skipped if the
+//! permissions do not apply (e.g. running as root).
 #![cfg(unix)]
 use markvi_server::{fs, watch::FileWatcher};
 use std::{os::unix::fs::PermissionsExt, path::Path, time::Duration};
@@ -23,7 +23,7 @@ fn restore(root: &Path) {
 }
 
 #[tokio::test]
-async fn walk_marca_el_directorio_ilegible_como_incompleto() {
+async fn walk_marks_unreadable_directory_as_incomplete() {
     let root = vault("walk-incomplete");
     std::fs::set_permissions(root.join("d"), std::fs::Permissions::from_mode(0o000)).unwrap();
     if !unreadable_applies(&root.join("d")) {
@@ -39,7 +39,7 @@ async fn walk_marca_el_directorio_ilegible_como_incompleto() {
 }
 
 #[tokio::test]
-async fn reconcile_no_borra_lo_que_cuelga_de_un_directorio_ilegible() {
+async fn reconcile_does_not_delete_what_hangs_from_an_unreadable_directory() {
     let root = vault("reconcile-incomplete");
     let mut watcher = FileWatcher::new(&root);
     let mut events = watcher.subscribe();
@@ -51,8 +51,8 @@ async fn reconcile_no_borra_lo_que_cuelga_de_un_directorio_ilegible() {
         return;
     }
     while events.try_recv().is_ok() {}
-    // Un alta cualquiera dispara un reconcile con `d/` ilegible.
-    std::fs::write(root.join("nuevo.md"), "n").unwrap();
+    // Any creation triggers a reconcile with `d/` unreadable.
+    std::fs::write(root.join("new.md"), "n").unwrap();
     let mut seen = Vec::new();
     let deadline = std::time::Instant::now() + Duration::from_millis(1200);
     while std::time::Instant::now() < deadline {
@@ -61,12 +61,12 @@ async fn reconcile_no_borra_lo_que_cuelga_de_un_directorio_ilegible() {
         }
     }
     assert!(
-        seen.iter().any(|(_, path)| path == "nuevo.md"),
-        "no llegó el alta: {seen:?}"
+        seen.iter().any(|(_, path)| path == "new.md"),
+        "the creation event did not arrive: {seen:?}"
     );
     assert!(
         !seen.iter().any(|(_, path)| path.starts_with("d/")),
-        "se dio por borrado lo ilegible: {seen:?}"
+        "the unreadable part was treated as deleted: {seen:?}"
     );
     watcher.close();
     restore(&root);

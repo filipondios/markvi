@@ -1,4 +1,4 @@
-//! Los nombres inválidos devuelven 400, no 500.
+//! Invalid names return 400, not 500.
 use std::{
     io::{Read, Write},
     net::TcpStream,
@@ -63,13 +63,13 @@ impl Drop for Server {
 }
 
 #[test]
-fn nombres_demasiado_largos_dan_400_y_no_crean_nada() {
+fn too_long_names_return_400_and_create_nothing() {
     let server = Server::new();
     let long = "n".repeat(300);
     let cases = [
-        ("POST", format!("/api/file?path={long}.md"), "hola".to_string()),
-        ("POST", format!("/api/file?path=sub/{long}/x.md"), "hola".to_string()),
-        ("PUT", format!("/api/file?path={long}.md&create=1"), "hola".to_string()),
+        ("POST", format!("/api/file?path={long}.md"), "hello".to_string()),
+        ("POST", format!("/api/file?path=sub/{long}/x.md"), "hello".to_string()),
+        ("PUT", format!("/api/file?path={long}.md&create=1"), "hello".to_string()),
         (
             "POST",
             "/api/move".to_string(),
@@ -82,6 +82,6 @@ fn nombres_demasiado_largos_dan_400_y_no_crean_nada() {
         assert!(answer.contains("too long"), "{answer:?}");
     }
     let names: Vec<_> = std::fs::read_dir(&server.root).unwrap().flatten().collect();
-    assert_eq!(names.len(), 1, "no debía crearse nada: {names:?}");
+    assert_eq!(names.len(), 1, "nothing should have been created: {names:?}");
     assert!(server.root.join("a.md").exists());
 }

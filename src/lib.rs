@@ -1,4 +1,4 @@
-//! Núcleo Rust de Markvi.
+//! Rust core of Markvi.
 
 pub mod api;
 pub mod config;

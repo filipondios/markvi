@@ -1,4 +1,4 @@
-//! Watcher y SSE: eventos reales, heartbeat, reconexión, cancelación y señales.
+//! Watcher and SSE: real events, heartbeat, reconnection, cancellation and signals.
 use axum::{extract::State, response::sse::Sse, routing::get, Router};
 use markvi_server::watch::{self, DiskEvent, DiskEventKind, FileWatcher, SseHub};
 use std::{
@@ -66,74 +66,74 @@ async fn collect(
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn watcher_emite_la_segunda_escritura_separada_100ms() {
+async fn watcher_emits_second_write_separated_by_100ms() {
     let temp = Temp::new();
-    temp.write("dos.md", "v0");
+    temp.write("two.md", "v0");
     let mut watcher = FileWatcher::new(temp.path());
     let mut events = watcher.subscribe();
     tokio::time::sleep(Duration::from_millis(250)).await;
     let _ = collect(&mut events, 50).await;
 
-    temp.write("dos.md", "v1");
-    // La segunda escritura cae ~100 ms después de la primera: dentro del
-    // debounce de 80 ms por ruta, pero también dentro del viejo dedupe de 150 ms.
+    temp.write("two.md", "v1");
+    // The second write lands ~100 ms after the first: within the
+    // 80 ms per-path debounce, but also within the old 150 ms dedupe.
     tokio::time::sleep(Duration::from_millis(100)).await;
-    temp.write("dos.md", "v2");
+    temp.write("two.md", "v2");
 
     let emitted = collect(&mut events, 500).await;
     let changes = emitted
         .iter()
-        .filter(|event| event.path == "dos.md" && event.kind == DiskEventKind::Change)
+        .filter(|event| event.path == "two.md" && event.kind == DiskEventKind::Change)
         .count();
     assert!(
         changes >= 2,
-        "se descartó una de las escrituras: {emitted:?}"
+        "one of the writes was discarded: {emitted:?}"
     );
-    assert!(changes <= 3, "ráfaga de duplicados: {emitted:?}");
+    assert!(changes <= 3, "burst of duplicates: {emitted:?}");
     watcher.close();
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn watcher_create_modify_rename_remove_and_burst() {
     let temp = Temp::new();
-    temp.write("inicial.md", "inicial");
+    temp.write("initial.md", "initial");
     let mut watcher = FileWatcher::new(temp.path());
     let mut events = watcher.subscribe();
     tokio::time::sleep(Duration::from_millis(250)).await;
 
-    temp.write("nuevo.md", "a");
+    temp.write("new.md", "a");
     tokio::time::sleep(Duration::from_millis(250)).await;
     let burst = collect(&mut events, 200).await;
     assert!(
-        burst.contains(&event("nuevo.md", DiskEventKind::Change)),
+        burst.contains(&event("new.md", DiskEventKind::Change)),
         "{burst:?}"
     );
-    // `fs::write` no es atómico: crear y cerrar pueden llegar como dos eventos.
-    let changes = burst.iter().filter(|e| e.path == "nuevo.md").count();
-    assert!((1..=3).contains(&changes), "ráfaga inesperada: {burst:?}");
+    // `fs::write` is not atomic: create and close can arrive as two events.
+    let changes = burst.iter().filter(|e| e.path == "new.md").count();
+    assert!((1..=3).contains(&changes), "unexpected burst: {burst:?}");
 
-    temp.write("nuevo.md", "ab");
+    temp.write("new.md", "ab");
     tokio::time::sleep(Duration::from_millis(250)).await;
     let change = collect(&mut events, 200).await;
-    assert_eq!(change, vec![event("nuevo.md", DiskEventKind::Change)]);
+    assert_eq!(change, vec![event("new.md", DiskEventKind::Change)]);
 
-    std::fs::rename(temp.path().join("nuevo.md"), temp.path().join("movido.md")).unwrap();
+    std::fs::rename(temp.path().join("new.md"), temp.path().join("moved.md")).unwrap();
     tokio::time::sleep(Duration::from_millis(300)).await;
     let rename = collect(&mut events, 250).await;
     assert!(
-        rename.contains(&event("movido.md", DiskEventKind::Change)),
+        rename.contains(&event("moved.md", DiskEventKind::Change)),
         "{rename:?}"
     );
     assert!(
-        rename.contains(&event("nuevo.md", DiskEventKind::Delete)),
+        rename.contains(&event("new.md", DiskEventKind::Delete)),
         "{rename:?}"
     );
 
-    std::fs::remove_file(temp.path().join("movido.md")).unwrap();
+    std::fs::remove_file(temp.path().join("moved.md")).unwrap();
     tokio::time::sleep(Duration::from_millis(250)).await;
     let removed = collect(&mut events, 200).await;
     assert!(
-        removed.contains(&event("movido.md", DiskEventKind::Delete)),
+        removed.contains(&event("moved.md", DiskEventKind::Delete)),
         "{removed:?}"
     );
     watcher.close();
@@ -220,13 +220,13 @@ async fn sse_streams_events_heartbeat_reconnect_and_cancel_without_blocking() {
     let mut first = tokio::task::spawn_blocking(move || open_sse(port))
         .await
         .unwrap();
-    temp.write("evento.md", "# evento\n");
+    temp.write("event.md", "# event\n");
     let frame =
-        tokio::task::spawn_blocking(move || read_until(&mut first, "\"path\":\"evento.md\"", 2000))
+        tokio::task::spawn_blocking(move || read_until(&mut first, "\"path\":\"event.md\"", 2000))
             .await
             .unwrap();
     assert!(
-        frame.contains("data: {\"type\":\"change\",\"path\":\"evento.md\"}"),
+        frame.contains("data: {\"type\":\"change\",\"path\":\"event.md\"}"),
         "{frame:?}"
     );
 
@@ -242,7 +242,7 @@ async fn sse_streams_events_heartbeat_reconnect_and_cancel_without_blocking() {
     .unwrap();
     assert!(heartbeat.contains(": ping"), "{heartbeat:?}");
 
-    // Un cliente desconectado no impide que el servidor siga respondiendo.
+    // A disconnected client does not prevent the server from still responding.
     tokio::time::sleep(Duration::from_millis(100)).await;
     let mut ping = TcpStream::connect(("127.0.0.1", port)).unwrap();
     ping.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
@@ -264,7 +264,7 @@ async fn sse_streams_events_heartbeat_reconnect_and_cancel_without_blocking() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn sse_conexion_sigue_abierta_tras_muchos_archivos() {
+async fn sse_connection_stays_open_after_many_files() {
     let temp = Temp::new();
     temp.write("base.md", "base");
     let mut watcher = FileWatcher::new(temp.path());
@@ -280,8 +280,8 @@ async fn sse_conexion_sigue_abierta_tras_muchos_archivos() {
     let mut client = tokio::task::spawn_blocking(move || open_sse(port))
         .await
         .unwrap();
-    // En paralelo para que los temporizadores de 80 ms venzan a la vez y
-    // desborden el buffer de 1024 eventos.
+    // In parallel so the 80 ms timers expire at the same time and
+    // overflow the 1024-event buffer.
     let mut writers = Vec::new();
     for chunk in 0..6u32 {
         let vault = temp.path().to_path_buf();
@@ -298,14 +298,14 @@ async fn sse_conexion_sigue_abierta_tras_muchos_archivos() {
     let vault = temp.path().to_path_buf();
     let (client, _first, second) = tokio::task::spawn_blocking(move || {
         let first = read_until(&mut client, "data:", 5000);
-        std::fs::write(vault.join("despues.md"), "x").unwrap();
-        let second = read_until(&mut client, "\"path\":\"despues.md\"", 5000);
+        std::fs::write(vault.join("after.md"), "x").unwrap();
+        let second = read_until(&mut client, "\"path\":\"after.md\"", 5000);
         (client, first, second)
     })
     .await
     .unwrap();
 
-    assert!(second.contains("\"path\":\"despues.md\""), "{second:?}");
+    assert!(second.contains("\"path\":\"after.md\""), "{second:?}");
     drop(client);
     watcher.close();
     server.abort();
@@ -361,7 +361,7 @@ fn shutdown_signal_handles_sigterm_and_sigint() {
 }
 
 #[tokio::test]
-async fn suscripcion_posterior_a_cancel_all_nace_cancelada() {
+async fn subscription_after_cancel_all_starts_cancelled() {
     let temp = Temp::new();
     let watcher = FileWatcher::new(temp.path());
     let hub = watcher.hub();
@@ -369,6 +369,6 @@ async fn suscripcion_posterior_a_cancel_all_nace_cancelada() {
     let (_receiver, cancel, _guard) = hub.subscribe();
     tokio::time::timeout(std::time::Duration::from_secs(1), cancel)
         .await
-        .expect("el stream tardío no se canceló: el apagado quedaría colgado")
+        .expect("the late stream was not cancelled: shutdown would hang")
         .unwrap();
 }

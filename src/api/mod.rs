@@ -1,5 +1,5 @@
-//! Handlers HTTP y rutas estáticas del servidor Markvi.
-//! El guard `Host`/`Origin` se aplica solo a las rutas de `createRoutes`, igual que Bun.
+//! HTTP handlers and static routes of the Markvi server.
+//! The `Host`/`Origin` guard applies only to the routes of `createRoutes`, like Bun.
 
 use crate::{
     config::{self, LoadedConfig},
@@ -119,7 +119,7 @@ fn text_response(
     builder.body(Body::from(body)).expect("valid response")
 }
 
-/// Comparación débil (RFC 9110 §13.1.2) de `If-None-Match` con un etag; admite lista y `*`.
+/// Weak comparison (RFC 9110 §13.1.2) of `If-None-Match` with an etag; supports a list and `*`.
 fn etag_matches(header: &str, etag: &str) -> bool {
     let strip = |tag: &str| tag.trim().trim_start_matches("W/").to_string();
     let wanted = strip(etag);
@@ -152,7 +152,7 @@ fn embedded_file(url: &str) -> &'static [u8] {
         .iter()
         .find(|(path, _)| *path == url)
         .map(|(_, bytes)| *bytes)
-        .unwrap_or_else(|| panic!("asset no embebido: {url}"))
+        .unwrap_or_else(|| panic!("asset not embedded: {url}"))
 }
 
 type StaticFile = (&'static [u8], String, String, Option<String>);
@@ -193,7 +193,7 @@ impl StaticAssets {
         }
     }
 
-    /// `index_response` o 304 si `If-None-Match` coincide con su etag.
+    /// `index_response` or 304 if `If-None-Match` matches its etag.
     fn index_conditional(&self, if_none_match: Option<&str>) -> Response {
         if let (Some(etag), Some(header)) = (&self.index_etag, if_none_match) {
             if etag_matches(header, etag) {
@@ -322,8 +322,8 @@ impl AppState {
     }
 }
 
-/// Decodifica un componente `application/x-www-form-urlencoded`: primero `+` → espacio
-/// sobre el texto crudo y después `%XX` (así `%2B` sigue siendo `+`).
+/// Decodes an `application/x-www-form-urlencoded` component: first `+` → space
+/// on the raw text, then `%XX` (so `%2B` remains `+`).
 fn decode_form(raw: &str) -> Option<String> {
     pure::percent_decode(&raw.replace('+', " "))
 }
@@ -332,7 +332,7 @@ fn query_param(req: &Request, key: &str) -> Option<String> {
     let query = req.uri().query()?;
     for pair in query.split('&') {
         let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
-        // Un nombre mal codificado no puede ser el buscado: se ignora sin afectar al resto.
+        // A badly encoded name cannot be the one sought: ignore it without affecting the rest.
         if decode_form(name).is_some_and(|decoded| decoded == key) {
             return decode_form(value);
         }
@@ -454,7 +454,7 @@ pub async fn file_put(State(state): State<AppState>, req: Request) -> Result<Res
     let result = tokio::spawn(async move {
         let key = fs::lock_key(&file).await;
         fs::with_file_lock(&locks, &key, async move {
-            // Una sola lectura: sirve para el ETag y para saber si el archivo es UTF-8.
+            // A single read: serves for the ETag and to know whether the file is UTF-8.
             let read = if if_match.is_some() || !force {
                 Some(tokio::fs::read(&file).await)
             } else {
@@ -469,7 +469,7 @@ pub async fn file_put(State(state): State<AppState>, req: Request) -> Result<Res
                     Some(Err(error)) => {
                         return Err(std::io::Error::new(error.kind(), error.to_string()).into());
                     }
-                    None => unreachable!("con If-Match siempre se lee"),
+                    None => unreachable!("always read with If-Match"),
                 };
                 let etag = hash::etag(&String::from_utf8_lossy(bytes));
                 if if_match != "*" && if_match != etag {
@@ -480,7 +480,7 @@ pub async fn file_put(State(state): State<AppState>, req: Request) -> Result<Res
                     )));
                 }
             } else if create {
-                // `create=1` solo crea: sin `If-Match` no pisa un archivo que ya existe.
+                // `create=1` only creates: without `If-Match` it does not overwrite an existing file.
                 if tokio::fs::symlink_metadata(&file).await.is_ok() {
                     return Err(ApiError::new(
                         409,
@@ -524,8 +524,8 @@ pub async fn file_post(State(state): State<AppState>, req: Request) -> Result<Re
     tokio::spawn(async move {
         let key = fs::lock_key(&file).await;
         fs::with_file_lock(&locks, &key, async move {
-            // Los directorios padre se crean bajo el candado y justo antes de escribir;
-            // si la escritura falla, se retiran los que se crearon.
+            // Parent directories are created under the lock and just before writing;
+            // if the write fails, the ones created are removed.
             let created = create_parents(&file).await?;
             let etag = hash::etag(&body);
             let written = match fs::spawn_write(file, body, true).await {
@@ -554,7 +554,7 @@ pub async fn file_delete(
         return Err(ApiError::new(400, "Only .md files are supported."));
     }
     let if_match = state.guard_header(&axum::http::header::IF_MATCH, &req);
-    // En una tarea propia: si el cliente corta, el borrado no se interrumpe a medias.
+    // In its own task: if the client disconnects, the deletion is not interrupted midway.
     let locks = state.locks.clone();
     tokio::spawn(async move {
         fs::with_file_lock(&locks, &fs::lock_key(&real).await, async {
@@ -580,8 +580,8 @@ pub async fn file_delete(
     .map_err(|_| ApiError::new(500, "Internal error."))?
 }
 
-/// Crea los directorios padre de `file` que falten y devuelve los creados
-/// (del más externo al más interno).
+/// Creates the missing parent directories of `file` and returns the ones created
+/// (from outermost to innermost).
 async fn create_parents(file: &Path) -> std::io::Result<Vec<PathBuf>> {
     let Some(parent) = file.parent() else {
         return Ok(Vec::new());
@@ -603,15 +603,15 @@ async fn create_parents(file: &Path) -> std::io::Result<Vec<PathBuf>> {
     Ok(missing)
 }
 
-/// Retira, del más interno al más externo, los directorios creados por `create_parents`.
-/// `remove_dir` solo borra directorios vacíos, así que nunca toca contenido ajeno.
+/// Removes, from innermost to outermost, the directories created by `create_parents`.
+/// `remove_dir` only deletes empty directories, so it never touches others' content.
 async fn remove_created(created: &[PathBuf]) {
     for dir in created.iter().rev() {
         let _ = tokio::fs::remove_dir(dir).await;
     }
 }
 
-/// `move_into` creando antes los padres del destino; si falla, no deja directorios vacíos.
+/// `move_into` creating the target's parents first; on failure, leaves no empty directories.
 async fn move_with_parents(real: &Path, entry: &Path, target: &Path) -> Result<(), ApiError> {
     let created = create_parents(target).await?;
     let result = move_into(real, entry, target).await;
@@ -621,10 +621,10 @@ async fn move_with_parents(real: &Path, entry: &Path, target: &Path) -> Result<(
     result
 }
 
-/// Mueve `entry` a `target` con el candado ya tomado. `real` es el destino del
-/// enlace cuando `entry` es un symlink (solo Unix).
+/// Moves `entry` to `target` with the lock already held. `real` is the target of the
+/// link when `entry` is a symlink (Unix only).
 async fn move_into(real: &Path, entry: &Path, target: &Path) -> Result<(), ApiError> {
-    // `resolve_new` ocurrió antes del candado: el destino puede haberse creado.
+    // `resolve_new` happened before the lock: the target may have been created.
     match tokio::fs::symlink_metadata(target).await {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(error.into()),
@@ -640,7 +640,7 @@ async fn move_into(real: &Path, entry: &Path, target: &Path) -> Result<(), ApiEr
     {
         let metadata = tokio::fs::symlink_metadata(entry).await?;
         if metadata.file_type().is_symlink() {
-            // El padre puede ser a su vez un enlace: el relativo se calcula desde su ruta real.
+            // The parent may itself be a link: the relative path is computed from its real path.
             let parent = tokio::fs::canonicalize(target.parent().unwrap_or(Path::new("/"))).await?;
             let link = relative_path(&parent, real);
             tokio::fs::symlink(link, target).await?;
@@ -651,12 +651,12 @@ async fn move_into(real: &Path, entry: &Path, target: &Path) -> Result<(), ApiEr
     #[cfg(not(unix))]
     let _ = real;
 
-    // Para archivos regulares, enlace + borrado: nunca un rename sobre un
-    // destino aparecido entre la comprobación y la escritura.
+    // For regular files, link + delete: never a rename onto a
+    // target that appeared between the check and the write.
     link_or_rename(entry, target, tokio::fs::hard_link(entry, target).await).await
 }
 
-/// Completa el movimiento según el resultado de `hard_link(entry, target)`.
+/// Completes the move according to the result of `hard_link(entry, target)`.
 async fn link_or_rename(
     entry: &Path,
     target: &Path,
@@ -665,7 +665,7 @@ async fn link_or_rename(
     match linked {
         Ok(()) => tokio::fs::remove_file(entry).await?,
         Err(error) if fs::hard_link_unsupported(&error) => {
-            // Sin enlaces duros: rename, tras volver a comprobar que el destino sigue libre.
+            // Without hard links: rename, after rechecking that the target is still free.
             match tokio::fs::symlink_metadata(target).await {
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
                 Err(error) => return Err(error.into()),
@@ -690,12 +690,12 @@ async fn link_or_rename(
 }
 
 fn is_cross_device(error: &std::io::Error) -> bool {
-    // EXDEV es 18 en Linux y macOS (`ErrorKind::CrossesDevices` exige Rust 1.85).
+    // EXDEV is 18 on Linux and macOS (`ErrorKind::CrossesDevices` requires Rust 1.85).
     cfg!(any(target_os = "linux", target_os = "macos")) && error.raw_os_error() == Some(18)
 }
 
-/// Resultado de `rename(entry, target)`. Si cruza dispositivos (EXDEV), copia a un
-/// temporal junto al destino, lo publica sin pisar nada y borra el origen.
+/// Result of `rename(entry, target)`. If it crosses devices (EXDEV), copies to a
+/// temporary file next to the target, publishes it without overwriting anything, and deletes the source.
 async fn rename_or_copy(
     entry: &Path,
     target: &Path,
@@ -719,7 +719,7 @@ async fn copy_move(entry: &Path, target: &Path) -> Result<(), ApiError> {
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Err(exists()),
         Err(error) if fs::hard_link_unsupported(&error) => {
-            // Sin enlaces duros: rename dentro del mismo directorio, con destino libre.
+            // Without hard links: rename within the same directory, with the target free.
             if tokio::fs::symlink_metadata(target).await.is_ok() {
                 Err(exists())
             } else {
@@ -731,7 +731,7 @@ async fn copy_move(entry: &Path, target: &Path) -> Result<(), ApiError> {
     let _ = tokio::fs::remove_file(&temp).await;
     published?;
     if let Err(error) = tokio::fs::remove_file(entry).await {
-        // No dejar el archivo duplicado: se retira la copia recién publicada.
+        // Do not leave a duplicate file: remove the just-published copy.
         let _ = tokio::fs::remove_file(target).await;
         return Err(error.into());
     }
@@ -750,14 +750,14 @@ pub async fn move_post(State(state): State<AppState>, req: Request) -> Result<Re
     }
     let (real, entry) = fs::resolve_entry(&state.root, Some(from)).await?;
     let target = fs::resolve_new(&state.root, Some(to)).await?;
-    // Desviación A-019: bloquear también el destino para dos moves concurrentes.
+    // Deviation A-019: also lock the target for two concurrent moves.
     let mut keys = [fs::lock_key(&real).await, fs::lock_key(&target).await];
     keys.sort();
     let locks = state.locks.clone();
     let first = keys[0].clone();
     let second = keys[1].clone();
-    // En una tarea propia: si el cliente corta entre `hard_link` y `remove_file`
-    // (o tras crear los padres) no quedaría el archivo duplicado ni carpetas vacías.
+    // In its own task: if the client disconnects between `hard_link` and `remove_file`
+    // (or after creating parents), no duplicate file or empty folders would remain.
     tokio::spawn(async move {
         fs::with_file_lock(&locks, &first, async {
             fs::with_file_lock(&locks, &second, async {
@@ -814,11 +814,11 @@ pub async fn raw_get(State(state): State<AppState>, req: Request) -> Result<Resp
     let decoded = percent_decode(encoded)?;
     let file = fs::resolve_file(&state.root, Some(&decoded)).await?;
     let is_markdown = pure::is_markdown_path(&file.to_string_lossy());
-    // ServeFile aporta Range, HEAD, If-Range y el MIME (mime_guess) sin cargar el archivo.
+    // ServeFile provides Range, HEAD, If-Range, and MIME (mime_guess) without loading the file.
     let response = ServeFile::new(&file)
         .oneshot(req)
         .await
-        .expect("ServeFile es infalible");
+        .expect("ServeFile is infallible");
     let mut response = response.map(Body::new);
     let headers = response.headers_mut();
     if is_markdown {
@@ -881,8 +881,8 @@ impl AppState {
     }
 }
 
-/// Un único handler para `/api/*`: así no hay `405` de axum ni cabecera `Allow`
-/// añadida; el original devuelve 404 del `fetch()` para métodos no definidos.
+/// A single handler for `/api/*`: this avoids axum's `405` and an added `Allow`
+/// header; the original returns a `fetch()` 404 for undefined methods.
 async fn api_dispatch(State(state): State<AppState>, req: Request) -> Result<Response, ApiError> {
     let path = req.uri().path().to_string();
     let method = req.method().clone();
@@ -930,7 +930,7 @@ pub fn router(state: AppState) -> axum::Router {
 }
 
 pub fn bind_addr(port: u16) -> SocketAddr {
-    SocketAddr::new(pure::HOSTNAME.parse().expect("HOSTNAME válido"), port)
+    SocketAddr::new(pure::HOSTNAME.parse().expect("valid HOSTNAME"), port)
 }
 
 #[cfg(test)]
@@ -968,12 +968,12 @@ mod tests {
     fn status(error: ApiError) -> u16 {
         match error {
             ApiError::Http(status, _) => status,
-            other => panic!("error inesperado: {other:?}"),
+            other => panic!("unexpected error: {other:?}"),
         }
     }
 
     #[test]
-    fn errores_de_nombre_invalido_son_400() {
+    fn invalid_name_errors_are_400() {
         for (errno, text) in [(36, "too long"), (40, "symbolic links")] {
             let response = ApiError::Io(std::io::Error::from_raw_os_error(errno)).into_response();
             assert_eq!(response.status(), 400, "errno {errno}");
@@ -985,38 +985,38 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn move_no_sobrescribe_un_destino_que_aparece_bajo_el_candado() {
+    async fn move_does_not_overwrite_a_target_appearing_under_the_lock() {
         let dir = Temp::new();
         let source = dir.path().join("a.md");
         let target = dir.path().join("b.md");
-        std::fs::write(&source, "origen").unwrap();
-        std::fs::write(&target, "destino").unwrap();
+        std::fs::write(&source, "source").unwrap();
+        std::fs::write(&target, "target").unwrap();
 
         let error = move_into(&source, &source, &target).await.unwrap_err();
         assert_eq!(status(error), 409);
-        assert_eq!(std::fs::read_to_string(&target).unwrap(), "destino");
-        assert_eq!(std::fs::read_to_string(&source).unwrap(), "origen");
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "target");
+        assert_eq!(std::fs::read_to_string(&source).unwrap(), "source");
     }
 
     #[tokio::test]
-    async fn mueve_archivo_normal_y_enlace() {
+    async fn moves_regular_file_and_link() {
         let dir = Temp::new();
         let source = dir.path().join("a.md");
         let target = dir.path().join("b.md");
-        std::fs::write(&source, "contenido").unwrap();
+        std::fs::write(&source, "content").unwrap();
         move_into(&source, &source, &target).await.unwrap();
-        assert_eq!(std::fs::read_to_string(&target).unwrap(), "contenido");
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "content");
         assert!(!source.exists());
 
         #[cfg(unix)]
         {
             let real = dir.path().join("real.md");
             let alias = dir.path().join("alias.md");
-            let target = dir.path().join("movido.md");
-            std::fs::write(&real, "# Destino\n").unwrap();
+            let target = dir.path().join("moved.md");
+            std::fs::write(&real, "# Target\n").unwrap();
             std::os::unix::fs::symlink("real.md", &alias).unwrap();
             move_into(&real, &alias, &target).await.unwrap();
-            assert_eq!(std::fs::read_to_string(&target).unwrap(), "# Destino\n");
+            assert_eq!(std::fs::read_to_string(&target).unwrap(), "# Target\n");
             assert!(std::fs::symlink_metadata(&target)
                 .unwrap()
                 .file_type()
@@ -1027,83 +1027,83 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn respaldo_sin_hard_link_hace_rename_si_el_destino_sigue_libre() {
+    async fn fallback_without_hard_link_renames_if_target_is_still_free() {
         let dir = Temp::new();
         let source = dir.path().join("a.md");
         let target = dir.path().join("b.md");
-        std::fs::write(&source, "contenido").unwrap();
+        std::fs::write(&source, "content").unwrap();
         let unsupported = std::io::Error::from(std::io::ErrorKind::Unsupported);
         link_or_rename(&source, &target, Err(unsupported))
             .await
             .unwrap();
-        assert_eq!(std::fs::read_to_string(&target).unwrap(), "contenido");
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "content");
         assert!(!source.exists());
     }
 
     #[tokio::test]
-    async fn respaldo_sin_hard_link_no_pisa_un_destino_aparecido() {
+    async fn fallback_without_hard_link_does_not_overwrite_an_appeared_target() {
         let dir = Temp::new();
         let source = dir.path().join("a.md");
         let target = dir.path().join("b.md");
-        std::fs::write(&source, "origen").unwrap();
-        std::fs::write(&target, "destino").unwrap();
+        std::fs::write(&source, "source").unwrap();
+        std::fs::write(&target, "target").unwrap();
         let unsupported = std::io::Error::from(std::io::ErrorKind::Unsupported);
         let error = link_or_rename(&source, &target, Err(unsupported))
             .await
             .unwrap_err();
         assert_eq!(status(error), 409);
-        assert_eq!(std::fs::read_to_string(&target).unwrap(), "destino");
-        assert_eq!(std::fs::read_to_string(&source).unwrap(), "origen");
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "target");
+        assert_eq!(std::fs::read_to_string(&source).unwrap(), "source");
     }
 
     #[tokio::test]
     #[cfg(any(target_os = "linux", target_os = "macos"))]
-    async fn mover_entre_dispositivos_copia_y_borra_el_origen() {
+    async fn move_across_devices_copies_and_deletes_the_source() {
         let dir = Temp::new();
         let source = dir.path().join("a.md");
         let target = dir.path().join("b.md");
-        std::fs::write(&source, b"contenido \xff binario").unwrap();
+        std::fs::write(&source, b"content \xff binary").unwrap();
         let exdev = std::io::Error::from_raw_os_error(18);
         rename_or_copy(&source, &target, Err(exdev)).await.unwrap();
-        assert_eq!(std::fs::read(&target).unwrap(), b"contenido \xff binario");
+        assert_eq!(std::fs::read(&target).unwrap(), b"content \xff binary");
         assert!(!source.exists());
         let leftovers: Vec<_> = std::fs::read_dir(dir.path())
             .unwrap()
             .flatten()
             .filter(|entry| entry.file_name().to_string_lossy().ends_with(".tmp"))
             .collect();
-        assert!(leftovers.is_empty(), "quedó un temporal");
+        assert!(leftovers.is_empty(), "a temporary file remained");
     }
 
     #[tokio::test]
     #[cfg(any(target_os = "linux", target_os = "macos"))]
-    async fn mover_entre_dispositivos_no_pisa_un_destino_existente() {
+    async fn move_across_devices_does_not_overwrite_an_existing_target() {
         let dir = Temp::new();
         let source = dir.path().join("a.md");
         let target = dir.path().join("b.md");
-        std::fs::write(&source, "origen").unwrap();
-        std::fs::write(&target, "destino").unwrap();
+        std::fs::write(&source, "source").unwrap();
+        std::fs::write(&target, "target").unwrap();
         let exdev = std::io::Error::from_raw_os_error(18);
         let error = rename_or_copy(&source, &target, Err(exdev))
             .await
             .unwrap_err();
         assert_eq!(status(error), 409);
-        assert_eq!(std::fs::read_to_string(&target).unwrap(), "destino");
-        assert_eq!(std::fs::read_to_string(&source).unwrap(), "origen");
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "target");
+        assert_eq!(std::fs::read_to_string(&source).unwrap(), "source");
     }
 
     #[tokio::test]
-    async fn mover_a_carpeta_nueva_limpia_si_falla() {
+    async fn move_to_new_folder_cleans_up_on_failure() {
         let dir = Temp::new();
-        let missing_source = dir.path().join("no-existe.md");
-        let target = dir.path().join("nuevo/hondo/x.md");
+        let missing_source = dir.path().join("does-not-exist.md");
+        let target = dir.path().join("new/deep/x.md");
         let error = move_with_parents(&missing_source, &missing_source, &target)
             .await
             .unwrap_err();
         assert!(matches!(error, ApiError::Io(_)), "{error:?}");
-        assert!(!dir.path().join("nuevo").exists(), "quedó nuevo/");
+        assert!(!dir.path().join("new").exists(), "new/ remains");
 
-        // Con éxito, los padres se conservan.
+        // On success, the parents are preserved.
         let source = dir.path().join("a.md");
         std::fs::write(&source, "a").unwrap();
         move_with_parents(&source, &source, &target).await.unwrap();
@@ -1111,34 +1111,34 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn remove_created_no_toca_directorios_con_contenido() {
+    async fn remove_created_does_not_touch_directories_with_content() {
         let dir = Temp::new();
         let file = dir.path().join("p/q/x.md");
         let created = create_parents(&file).await.unwrap();
         assert_eq!(created.len(), 2);
-        std::fs::write(dir.path().join("p/q/ajeno.txt"), "x").unwrap();
+        std::fs::write(dir.path().join("p/q/other.txt"), "x").unwrap();
         remove_created(&created).await;
-        assert!(dir.path().join("p/q/ajeno.txt").exists());
+        assert!(dir.path().join("p/q/other.txt").exists());
     }
 
     #[cfg(unix)]
     #[tokio::test]
-    async fn mover_alias_a_carpeta_que_es_symlink_deja_enlace_valido() {
+    async fn move_alias_to_folder_that_is_symlink_leaves_valid_link() {
         let dir = Temp::new();
         let real = dir.path().join("real.md");
         let alias = dir.path().join("alias.md");
-        std::fs::write(&real, "# Destino\n").unwrap();
+        std::fs::write(&real, "# Target\n").unwrap();
         std::os::unix::fs::symlink("real.md", &alias).unwrap();
         std::fs::create_dir_all(dir.path().join("a/b/c")).unwrap();
         std::os::unix::fs::symlink("a/b/c", dir.path().join("lnk")).unwrap();
 
-        let target = dir.path().join("lnk/movido.md");
+        let target = dir.path().join("lnk/moved.md");
         move_into(&real, &alias, &target).await.unwrap();
 
         assert!(!alias.exists());
         let link = std::fs::read_link(&target).unwrap();
         assert_eq!(link, PathBuf::from("../../../real.md"));
-        assert_eq!(std::fs::read_to_string(&target).unwrap(), "# Destino\n");
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "# Target\n");
     }
 
     #[test]
@@ -1162,7 +1162,7 @@ mod tests {
         response
             .headers()
             .get(name)
-            .expect("falta la cabecera")
+            .expect("missing header")
             .to_str()
             .unwrap()
             .to_string()
@@ -1185,7 +1185,7 @@ mod tests {
         for (url, entry) in manifest["assets"].as_object().unwrap() {
             let response = assets
                 .asset_response(url)
-                .unwrap_or_else(|| panic!("{url} no embebido"));
+                .unwrap_or_else(|| panic!("{url} not embedded"));
             assert_eq!(response.status(), StatusCode::OK);
             assert_eq!(
                 header(&response, "content-type"),
@@ -1197,10 +1197,10 @@ mod tests {
             );
             assert_eq!(header(&response, "etag"), entry["etag"].as_str().unwrap());
             let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-            assert!(!body.is_empty(), "{url} vacío");
+            assert!(!body.is_empty(), "{url} empty");
         }
 
-        assert!(assets.asset_response("/no-existe.js").is_none());
+        assert!(assets.asset_response("/does-not-exist.js").is_none());
         let fallback = assets.fallback();
         assert_eq!(fallback.status(), StatusCode::NOT_FOUND);
         assert_eq!(

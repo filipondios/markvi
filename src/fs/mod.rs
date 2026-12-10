@@ -1,4 +1,4 @@
-//! Confinamiento al root y escrituras atómicas.
+//! Confinement to the root and atomic writes.
 
 use std::{
     collections::HashMap,
@@ -71,7 +71,7 @@ fn resolve(root: &Path, path: &str) -> PathBuf {
     lexical(&target)
 }
 
-/// Componentes de `target` por debajo de `root`, o `None` si no está dentro.
+/// Components of `target` below `root`, or `None` if it is outside.
 pub fn segments_inside(root: &Path, target: &Path) -> Option<Vec<String>> {
     let root_parts: Vec<_> = root.components().collect();
     let target_parts: Vec<_> = target.components().collect();
@@ -96,13 +96,13 @@ fn check(root: &Path, target: &Path) -> FsResult<Vec<String>> {
     Ok(segments)
 }
 
-/// Lectura coherente con `GET`: bytes inválidos se sustituyen, no se omiten.
+/// Read consistent with `GET`: invalid bytes are replaced, not omitted.
 pub async fn read_lossy(path: &Path) -> std::io::Result<String> {
     let bytes = tokio::fs::read(path).await?;
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-/// Como `read_lossy`, indicando si hubo sustituciones (el archivo no era UTF-8 válido).
+/// Like `read_lossy`, reporting whether substitutions happened (the file was not valid UTF-8).
 pub async fn read_text(path: &Path) -> std::io::Result<(String, bool)> {
     let bytes = tokio::fs::read(path).await?;
     Ok(match String::from_utf8(bytes) {
@@ -250,16 +250,16 @@ fn relative_string(root: &Path, real: &Path) -> String {
         .join("/")
 }
 
-/// Resultado de un recorrido: archivos Markdown y directorios reales visibles.
+/// Result of a traversal: Markdown files and real visible directories.
 #[derive(Default)]
 pub struct Walk {
     pub entries: Vec<MarkdownEntry>,
-    /// Directorios reales (sin seguir symlinks) que debe vigilar el watcher.
+    /// Real directories (without following symlinks) that the watcher must watch.
     pub dirs: Vec<PathBuf>,
-    /// Prefijos lógicos (`"a/b/"`, `""` para la raíz) cuyo `read_dir` falló por algo
-    /// distinto de "no existe": su contenido es desconocido, no inexistente.
+    /// Logical prefixes (`"a/b/"`, `""` for the root) whose `read_dir` failed for
+    /// something other than "does not exist": their content is unknown, not nonexistent.
     pub incomplete: Vec<String>,
-    /// El recorrido entero falló (la tarea bloqueante entró en pánico).
+    /// The whole traversal failed (the blocking task panicked).
     pub failed: bool,
 }
 
@@ -287,14 +287,14 @@ fn walk(real_root: &Path, root_dir: &Path, out: &mut Walk) {
                 continue;
             }
         };
-        // Solo los directorios alcanzados sin symlinks (hops == 0) se vigilan.
+        // Only directories reached without symlinks (hops == 0) are watched.
         if frame.hops == 0 && seen_dirs.insert(frame.dir.clone()) {
             out.dirs.push(frame.dir.clone());
         }
         let mut names = Vec::new();
         for entry in reader.flatten() {
-            // Un nombre que no es UTF-8 válido no se puede direccionar por la API
-            // (la URL no lo representa): se omite, y con él su subárbol si es dir.
+            // A name that is not valid UTF-8 cannot be addressed through the API
+            // (the URL cannot represent it): it is skipped, with its subtree if it is a dir.
             let Ok(name) = entry.file_name().into_string() else {
                 continue;
             };
@@ -397,8 +397,8 @@ fn walk(real_root: &Path, root_dir: &Path, out: &mut Walk) {
     }
 }
 
-/// Recorre el árbol una sola vez con `std::fs` en un hilo bloqueante (≈8× más
-/// rápido que una llamada async por entrada).
+/// Walks the tree once with `std::fs` on a blocking thread (≈8× faster
+/// than one async call per entry).
 pub async fn walk_tree(root: &Path) -> Walk {
     let root = root.to_path_buf();
     tokio::task::spawn_blocking(move || {
@@ -449,9 +449,9 @@ pub(crate) fn temp_path_for(target: &Path) -> PathBuf {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let mut seed = [0u8; 6];
     if getrandom::fill(&mut seed).is_err() {
-        eprintln!("getrandom falló; usando pid + contador para el archivo temporal");
+        eprintln!("getrandom failed; using pid + counter for the temporary file");
     }
-    // Si getrandom falla, pid + contador evitan nombres predecibles y colisiones.
+    // If getrandom fails, pid + counter avoid predictable names and collisions.
     let extra = std::process::id() as u64
         ^ COUNTER
             .fetch_add(1, Ordering::Relaxed)
@@ -463,8 +463,8 @@ pub(crate) fn temp_path_for(target: &Path) -> PathBuf {
     parent_of(target).join(format!(".markvi-{hex}.tmp"))
 }
 
-/// Los `ErrorKind` son portables; el código numérico queda como respaldo en
-/// Unix, donde `PermissionDenied` y `Unsupported` no cubren todos los casos.
+/// `ErrorKind` values are portable; the numeric code stays as a fallback on
+/// Unix, where `PermissionDenied` and `Unsupported` do not cover all cases.
 fn is_permission(error: &std::io::Error) -> bool {
     if error.kind() == std::io::ErrorKind::PermissionDenied {
         return true;
@@ -479,7 +479,7 @@ fn is_permission(error: &std::io::Error) -> bool {
     }
 }
 
-/// Errores que indican "este sistema de archivos no admite enlaces duros".
+/// Errors indicating "this filesystem does not support hard links".
 pub fn hard_link_unsupported(error: &std::io::Error) -> bool {
     if matches!(
         error.kind(),
@@ -489,7 +489,7 @@ pub fn hard_link_unsupported(error: &std::io::Error) -> bool {
     ) {
         return true;
     }
-    // EPERM, EOPNOTSUPP/ENOTSUP, ENOSYS, EXDEV según el sistema (los números difieren).
+    // EPERM, EOPNOTSUPP/ENOTSUP, ENOSYS, EXDEV depending on the system (the numbers differ).
     #[cfg(target_os = "linux")]
     {
         matches!(error.raw_os_error(), Some(1 | 95 | 38 | 18))
@@ -504,7 +504,7 @@ pub fn hard_link_unsupported(error: &std::io::Error) -> bool {
     }
 }
 
-/// Escritura directa de respaldo: si falla, no deja un archivo a medias.
+/// Direct fallback write: if it fails, it does not leave a half-written file.
 async fn direct_create_with_cleanup<F, Fut>(target: &Path, write: F) -> std::io::Result<()>
 where
     F: FnOnce(tokio::fs::File) -> Fut,
@@ -512,8 +512,8 @@ where
 {
     let mut options = tokio::fs::OpenOptions::new();
     options.write(true).create_new(true);
-    // Un AlreadyExists (o cualquier error de apertura) no nos da propiedad
-    // del target: en ese caso nunca debemos intentar eliminarlo.
+    // An AlreadyExists (or any open error) does not give us ownership
+    // of the target: in that case we must never try to remove it.
     let handle = options.open(target).await?;
     if let Err(error) = write(handle).await {
         let _ = tokio::fs::remove_file(target).await;
@@ -625,8 +625,8 @@ impl Locks {
     }
 }
 
-/// Clave estable: ruta canónica del archivo (o del padre si aún no existe),
-/// para que un symlink y su destino compartan candado.
+/// Stable key: canonical path of the file (or of the parent if it does not exist yet),
+/// so a symlink and its target share a lock.
 pub async fn lock_key(path: &Path) -> String {
     let resolved = match tokio::fs::canonicalize(path).await {
         Ok(path) => path,
@@ -640,8 +640,8 @@ pub async fn lock_key(path: &Path) -> String {
     resolved.to_string_lossy().into_owned()
 }
 
-/// Lanza la escritura en una tarea independiente: si el handler HTTP se cancela,
-/// la escritura termina y no deja temporales.
+/// Launches the write in an independent task: if the HTTP handler is cancelled,
+/// the write finishes and leaves no temp files.
 pub fn spawn_write(
     target: PathBuf,
     data: String,
@@ -670,7 +670,7 @@ where
     let guard = lock.lock().await;
     let output = task.await;
     drop(guard);
-    // Mapa + variable local: si no hay nadie más esperando, podamos la entrada.
+    // Map + local variable: if nobody else is waiting, we prune the entry.
     if Arc::strong_count(&lock) == 2 {
         let mut map = locks.map.lock().await;
         if map
@@ -688,7 +688,7 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn locks_se_podan_tras_uso_y_clave_unifica_symlink() {
+    async fn locks_are_pruned_after_use_and_key_unifies_symlink() {
         let locks = Locks::default();
         for _ in 0..5 {
             with_file_lock(&locks, "a.md", async {}).await;
@@ -710,21 +710,21 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn escritura_en_spawn_completa_si_se_cae_el_cliente() {
+    async fn spawn_write_completes_when_client_disconnects() {
         let dir = std::env::temp_dir().join(format!("markvi-spawn-write-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let target = dir.join("nota.md");
+        let target = dir.join("note.md");
 
-        // El handler se cancela: soltamos el JoinHandle sin esperarlo.
-        drop(spawn_write(target.clone(), "contenido".to_string(), false));
-        // Sondeo en vez de un sleep fijo: bajo carga la tarea puede tardar más.
+        // The handler is cancelled: we drop the JoinHandle without awaiting it.
+        drop(spawn_write(target.clone(), "content".to_string(), false));
+        // Polling instead of a fixed sleep: under load the task may take longer.
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
         while !target.exists() && std::time::Instant::now() < deadline {
             tokio::time::sleep(std::time::Duration::from_millis(10)).await;
         }
 
-        assert_eq!(std::fs::read_to_string(&target).unwrap(), "contenido");
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "content");
         let leftovers: Vec<_> = std::fs::read_dir(&dir)
             .unwrap()
             .filter_map(Result::ok)
@@ -735,12 +735,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn lock_y_escritura_sobreviven_a_cancelacion_del_handler() {
+    async fn lock_and_write_survive_handler_cancellation() {
         let dir = std::env::temp_dir().join(format!("markvi-lock-cancel-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let target = dir.join("nota.md");
-        std::fs::write(&target, "antiguo").unwrap();
+        let target = dir.join("note.md");
+        std::fs::write(&target, "old").unwrap();
 
         let locks = Arc::new(Locks::default());
         let key = lock_key(&target).await;
@@ -749,17 +749,17 @@ mod tests {
         let (started_tx, started_rx) = tokio::sync::oneshot::channel();
         let (continue_tx, continue_rx) = tokio::sync::oneshot::channel();
 
-        // Esta tarea representa la sección crítica que ya no pertenece al
-        // ciclo de vida del handler HTTP.
+        // This task represents the critical section that no longer belongs
+        // to the HTTP handler's lifecycle.
         let handler_task = tokio::spawn(async move {
             with_file_lock(&task_locks, &key, async move {
                 let _ = started_tx.send(());
                 let _ = continue_rx.await;
-                tokio::fs::write(&task_target, "nuevo").await.unwrap();
+                tokio::fs::write(&task_target, "new").await.unwrap();
             }).await;
         });
         started_rx.await.unwrap();
-        drop(handler_task); // el cliente cancela el handler
+        drop(handler_task); // the client cancels the handler
 
         let second_locks = locks.clone();
         let second_target = target.clone();
@@ -767,14 +767,14 @@ mod tests {
         let second_put = tokio::spawn(async move {
             with_file_lock(&second_locks, &second_key, async move {
                 let current = tokio::fs::read_to_string(&second_target).await.unwrap();
-                // Equivale a If-Match con el ETag/contenido anterior.
-                assert_ne!(current, "antiguo");
+                // Equivalent to If-Match with the previous ETag/content.
+                assert_ne!(current, "old");
                 current
             }).await
         });
 
         continue_tx.send(()).unwrap();
-        assert_eq!(second_put.await.unwrap(), "nuevo");
+        assert_eq!(second_put.await.unwrap(), "new");
         let leftovers: Vec<_> = std::fs::read_dir(&dir)
             .unwrap()
             .filter_map(Result::ok)
@@ -785,27 +785,27 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn fallo_en_el_fallback_no_deja_archivo_parcial() {
+    async fn fallback_failure_leaves_no_partial_file() {
         let dir = std::env::temp_dir().join(format!("markvi-fs-fallback-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let target = dir.join("creado.md");
+        let target = dir.join("created.md");
 
         let result: std::io::Result<()> = direct_create_with_cleanup(&target, |mut handle| async move {
             use tokio::io::AsyncWriteExt;
-            handle.write_all(b"parcial").await?;
-            Err(std::io::Error::other("fallo simulado tras escribir"))
+            handle.write_all(b"partial").await?;
+            Err(std::io::Error::other("simulated failure after writing"))
         }).await;
 
         assert!(result.is_err());
-        assert!(!target.exists(), "quedó el archivo parcial");
+        assert!(!target.exists(), "the partial file was left behind");
 
-        std::fs::write(&target, "ajeno").unwrap();
+        std::fs::write(&target, "other").unwrap();
         let result = direct_create_with_cleanup(&target, |_handle| async {
             Ok(())
         }).await;
         assert_eq!(result.unwrap_err().kind(), std::io::ErrorKind::AlreadyExists);
-        assert_eq!(std::fs::read_to_string(&target).unwrap(), "ajeno");
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "other");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
