@@ -9,12 +9,12 @@
 // window closes or is discarded, and then the next one in the queue takes over.
 // Without Web Locks or without BroadcastChannel a stream of its own is opened, as before.
 
-export type DiskEventType = "change" | "delete";
+import type { DiskEvent as WireDiskEvent } from "./generated/DiskEvent.ts";
 
-export interface DiskEvent {
-  type: DiskEventType;
-  path: string;
-}
+/** `resync` travels as its own SSE event, never as the data of a message. */
+export type DiskEventType = Exclude<WireDiskEvent["type"], "resync">;
+
+export type DiskEvent = Omit<WireDiskEvent, "type"> & { type: DiskEventType };
 
 export interface LockManagerLike {
   request(

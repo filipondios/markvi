@@ -1,0 +1,4 @@
+# ts-rs (feature `ts-export`) writes the TypeScript wire types here.
+[env]
+TS_RS_EXPORT_DIR = { value = "frontend/generated", relative = true }
+TS_RS_IMPORT_EXTENSION = "ts"

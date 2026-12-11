@@ -15,7 +15,8 @@ use axum::{
     middleware::{self, Next},
     response::{IntoResponse, Response, Sse},
 };
-use serde_json::{json, Value};
+use serde::Serialize;
+use serde_json::Value;
 use std::{
     collections::HashMap,
     net::SocketAddr,
@@ -29,6 +30,61 @@ use tower_http::services::ServeFile;
 const NO_STORE: &str = "no-store";
 const MAX_QUERY: usize = 200;
 const MAX_BODY: usize = 16 * 1024 * 1024;
+
+/// Response of `GET /api/tree`.
+#[derive(Debug, Serialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
+pub struct TreeResponse {
+    pub files: Vec<String>,
+}
+
+/// Machine-readable reason of an error that the client may handle specially.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
+pub enum ErrorCode {
+    #[serde(rename = "not-utf8")]
+    NotUtf8,
+}
+
+/// Body of every error response (4xx/5xx with JSON).
+#[derive(Debug, Serialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
+pub struct ErrorBody {
+    pub error: String,
+    /// Current ETag of the file, on an `If-Match` conflict.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts-export", ts(optional))]
+    pub etag: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts-export", ts(optional))]
+    pub code: Option<ErrorCode>,
+}
+
+impl ErrorBody {
+    fn message(error: impl Into<String>) -> Self {
+        Self {
+            error: error.into(),
+            etag: None,
+            code: None,
+        }
+    }
+
+    fn conflict(etag: String) -> Self {
+        Self {
+            error: "The file changed on disk.".into(),
+            etag: Some(etag),
+            code: None,
+        }
+    }
+
+    fn not_utf8() -> Self {
+        Self {
+            error: "The file is not valid UTF-8; saving would alter it.".into(),
+            etag: None,
+            code: Some(ErrorCode::NotUtf8),
+        }
+    }
+}
 
 #[derive(Debug, Error)]
 pub enum ApiError {
@@ -76,16 +132,16 @@ impl IntoResponse for ApiError {
                 _ => (500, "Internal error.".to_string()),
             },
         };
-        json_response(status, json!({ "error": message }), NO_STORE)
+        json_response(status, &ErrorBody::message(message), NO_STORE)
     }
 }
 
-fn json_response(status: u16, value: Value, cache_control: &str) -> Response {
+fn json_response<T: Serialize>(status: u16, value: &T, cache_control: &str) -> Response {
     Response::builder()
         .status(StatusCode::from_u16(status).unwrap())
         .header("content-type", "application/json;charset=utf-8")
         .header("cache-control", cache_control)
-        .body(Body::from(value.to_string()))
+        .body(Body::from(serde_json::to_vec(value).expect("serializable response")))
         .expect("valid response")
 }
 
@@ -371,7 +427,7 @@ async fn body_json(req: Request) -> Result<Value, ApiError> {
 
 pub async fn tree_get(State(state): State<AppState>, _req: Request) -> Result<Response, ApiError> {
     let files = fs::list_markdown(&state.root).await;
-    Ok(json_response(200, json!({ "files": files }), NO_STORE))
+    Ok(json_response(200, &TreeResponse { files }, NO_STORE))
 }
 
 pub async fn config_get(
@@ -381,7 +437,7 @@ pub async fn config_get(
     let loaded: LoadedConfig = config::load_config(&state.config_path).await;
     Ok(json_response(
         200,
-        serde_json::to_value(loaded).unwrap(),
+        &loaded,
         NO_STORE,
     ))
 }
@@ -395,7 +451,7 @@ pub async fn search_get(State(state): State<AppState>, req: Request) -> Result<R
     let results = search::search_markdown(&state.root, query, search::ScanOptions::default()).await;
     Ok(json_response(
         200,
-        serde_json::to_value(results).unwrap(),
+        &results,
         NO_STORE,
     ))
 }
@@ -411,7 +467,7 @@ pub async fn backlinks_get(
         search::search_backlinks(&state.root, &target, search::ScanOptions::default()).await;
     Ok(json_response(
         200,
-        serde_json::to_value(results).unwrap(),
+        &results,
         NO_STORE,
     ))
 }
@@ -475,7 +531,7 @@ pub async fn file_put(State(state): State<AppState>, req: Request) -> Result<Res
                 if if_match != "*" && if_match != etag {
                     return Ok(Some(json_response(
                         409,
-                        json!({ "error": "The file changed on disk.", "etag": etag }),
+                        &ErrorBody::conflict(etag),
                         NO_STORE,
                     )));
                 }
@@ -493,10 +549,7 @@ pub async fn file_put(State(state): State<AppState>, req: Request) -> Result<Res
             if !force && matches!(&read, Some(Ok(bytes)) if std::str::from_utf8(bytes).is_err()) {
                 return Ok(Some(json_response(
                     409,
-                    json!({
-                        "error": "The file is not valid UTF-8; saving would alter it.",
-                        "code": "not-utf8"
-                    }),
+                    &ErrorBody::not_utf8(),
                     NO_STORE,
                 )));
             }
@@ -565,7 +618,7 @@ pub async fn file_delete(
                     if if_match != etag {
                         return Ok(json_response(
                             409,
-                            json!({ "error": "The file changed on disk.", "etag": etag }),
+                            &ErrorBody::conflict(etag),
                             NO_STORE,
                         ));
                     }
@@ -1175,7 +1228,7 @@ mod tests {
         assert_eq!(index.status(), StatusCode::OK);
         assert_eq!(header(&index, "content-type"), "text/html;charset=utf-8");
         assert_eq!(header(&index, "cache-control"), "no-cache");
-        assert_eq!(header(&index, "etag"), "\"5d2079dee36213ca\"");
+        assert_eq!(header(&index, "etag"), "\"261dcffa93ba2df1\"");
         let body = to_bytes(index.into_body(), usize::MAX).await.unwrap();
         assert!(body.starts_with(b"<!doctype html>"));
         assert!(body.windows(6).any(|w| w == b"chunk-"));

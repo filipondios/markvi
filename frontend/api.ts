@@ -2,6 +2,10 @@
 // out of the HTML; `takeEarly` picks it up by exact URL.
 
 import { takeEarly } from "./config.ts";
+import type { ErrorBody } from "./generated/ErrorBody.ts";
+import type { SearchResults } from "./generated/SearchResults.ts";
+import type { TreeResponse } from "./generated/TreeResponse.ts";
+import { BACKLINKS_URL, SEARCH_URL, TREE_URL } from "./shared/paths.ts";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -15,8 +19,27 @@ export class ApiError extends Error {
 export async function api(url: string, init?: RequestInit): Promise<Response> {
   const response = await ((!init && takeEarly(url)) || fetch(url, init));
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: string } | null;
+    const body = (await response.json().catch(() => null)) as ErrorBody | null;
     throw new ApiError(response.status, body?.error ?? `Error ${response.status}`);
   }
   return response;
+}
+
+// Typed endpoints. The response types come from the Rust structs
+// (`frontend/generated`); this is the only place that trusts the shape of the JSON.
+
+/** Markdown files under the root, as relative paths. */
+export async function getTree(): Promise<string[]> {
+  const body = (await (await api(TREE_URL)).json()) as TreeResponse;
+  return body.files;
+}
+
+export async function searchMarkdown(query: string, signal?: AbortSignal): Promise<SearchResults> {
+  const response = await api(`${SEARCH_URL}?q=${encodeURIComponent(query)}`, { signal });
+  return (await response.json()) as SearchResults;
+}
+
+export async function getBacklinks(path: string): Promise<SearchResults> {
+  const response = await api(`${BACKLINKS_URL}?path=${encodeURIComponent(path)}`);
+  return (await response.json()) as SearchResults;
 }

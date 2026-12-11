@@ -131,6 +131,7 @@ pub fn file_url(path: &str) -> String {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub enum Theme {
     Auto,
     Light,
@@ -138,6 +139,7 @@ pub enum Theme {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct LeaderBinding {
     pub keys: Vec<String>,
     pub action: String,
@@ -145,6 +147,7 @@ pub struct LeaderBinding {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub enum VimContext {
     Normal,
     Insert,
@@ -152,6 +155,7 @@ pub enum VimContext {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct VimMapping {
     pub context: VimContext,
     pub lhs: String,
@@ -159,6 +163,7 @@ pub struct VimMapping {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct EditorOptions {
     pub number: bool,
     pub relativenumber: bool,
@@ -166,6 +171,7 @@ pub struct EditorOptions {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct RenderExtras {
     pub footnotes: bool,
     pub alerts: bool,
@@ -174,6 +180,7 @@ pub struct RenderExtras {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct Config {
     pub leader: String,
     pub theme: Theme,
@@ -226,6 +233,7 @@ pub fn default_config() -> Config {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct SearchHit {
     pub path: String,
     pub line: u32,
@@ -235,6 +243,7 @@ pub struct SearchHit {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct SearchResults {
     pub results: Vec<SearchHit>,
     pub truncated: bool,

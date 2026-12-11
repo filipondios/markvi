@@ -30,6 +30,12 @@ tower-http = { version = "0.7", features = ["fs"] }
 getrandom = "0.3"
 indexmap = { version = "2", features = ["serde"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
+# Solo para generar los tipos TypeScript del contrato (frontend/generated); no entra
+# en el binario normal.
+ts-rs = { version = "12", optional = true, features = ["indexmap-impl"] }
+
+[features]
+ts-export = ["dep:ts-rs"]
 
 [profile.release]
 lto = "thin"

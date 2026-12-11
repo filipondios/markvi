@@ -9,6 +9,8 @@
     "test": "cargo test && bun test frontend/",
     "test:e2e": "bun run frontend:build && cargo build --bin markvi && node tests/e2e/browser_e2e.mjs",
     "typecheck": "bun check",
+    "types": "cargo test --features ts-export export_bindings",
+    "types:check": "bun run types && test -z \"$(git status --porcelain -- frontend/generated)\"",
     "demo": "bun run frontend:build && cargo build --bin markvi && bun run scripts/demo.ts"
   },
   "devDependencies": {

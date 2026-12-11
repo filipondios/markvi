@@ -1,7 +1,17 @@
-// Config types and default values. Imports nothing from Node or Bun: the client
-// (browser) shares them with the server.
+// Config default values. The types are generated from the Rust structs
+// (`src/core/pure.rs`, `src/config/mod.rs`); see `frontend/generated`.
+// Imports nothing from Node or Bun.
 
-export type Theme = "auto" | "light" | "dark";
+import type { Config } from "../generated/Config.ts";
+import type { EditorOptions } from "../generated/EditorOptions.ts";
+import type { LeaderBinding } from "../generated/LeaderBinding.ts";
+import type { RenderExtras } from "../generated/RenderExtras.ts";
+import type { VimContext } from "../generated/VimContext.ts";
+
+export type { Config, EditorOptions, LeaderBinding, RenderExtras, VimContext };
+export type { LoadedConfig } from "../generated/LoadedConfig.ts";
+export type { Theme } from "../generated/Theme.ts";
+export type { VimMapping } from "../generated/VimMapping.ts";
 
 /** Leader key actions. A value starting with `:` runs that ex command. */
 export const LEADER_ACTIONS = [
@@ -15,74 +25,15 @@ export const LEADER_ACTIONS = [
 ] as const;
 export type LeaderAction = (typeof LEADER_ACTIONS)[number];
 
-export interface LeaderBinding {
-  /** Keys that follow the leader, e.g. `["f"]`. */
-  keys: string[];
-  /** One of `LEADER_ACTIONS` or an ex command (`:e daily.md`). */
-  action: string;
-}
-
-export const VIM_CONTEXTS = ["normal", "insert", "visual"] as const;
-export type VimContext = (typeof VIM_CONTEXTS)[number];
+export const VIM_CONTEXTS = ["normal", "insert", "visual"] as const satisfies readonly VimContext[];
 export const KEYMAP_SECTIONS = ["leader", "view", ...VIM_CONTEXTS] as const;
 export const CONFIG_SECTIONS = ["leader", "theme", "font", "editor", "keymap", "render"] as const;
-
-export interface VimMapping {
-  context: VimContext;
-  lhs: string;
-  rhs: string;
-}
-
-export interface EditorOptions {
-  number: boolean;
-  relativenumber: boolean;
-  scrolloff: number;
-}
 
 export const DEFAULT_EDITOR: EditorOptions = {
   number: true,
   relativenumber: false,
   scrolloff: 0,
 };
-
-export interface Config {
-  /** Leader key (value of `KeyboardEvent.key`). */
-  leader: string;
-  theme: Theme;
-  /** CSS value of `font-family` for monospaced text, or `null` for the default one. */
-  font: string | null;
-  editor: EditorOptions;
-  /** Leader shortcuts, already merged with the default ones. */
-  leaderBindings: LeaderBinding[];
-  /** Key pressed → key received by the rendered view. */
-  viewRemap: Record<string, string>;
-  /** Editor mappings (`Vim.map`). */
-  vimMappings: VimMapping[];
-  /** Optional render extras, enabled by default. */
-  render: RenderExtras;
-}
-
-export interface RenderExtras {
-  /** GFM footnotes (`[^1]` → reference and notes section). */
-  footnotes: boolean;
-  /** GitHub alerts (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`). */
-  alerts: boolean;
-  /** Leading YAML front matter (`--- … ---`): it is separated and not rendered. */
-  frontmatter: boolean;
-  /**
-   * Load images (and other resources) from other sites. Disabled by default:
-   * a third-party `.md` must not be able to make external requests (tracking, IP)
-   * when opened.
-   */
-  remoteimages: boolean;
-}
-
-export interface LoadedConfig {
-  config: Config;
-  warnings: string[];
-  path: string;
-  exists: boolean;
-}
 
 export const RENDER_EXTRAS = ["footnotes", "alerts", "frontmatter", "remoteimages"] as const satisfies readonly (keyof RenderExtras)[];
 
