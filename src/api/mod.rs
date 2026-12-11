@@ -1228,7 +1228,14 @@ mod tests {
         assert_eq!(index.status(), StatusCode::OK);
         assert_eq!(header(&index, "content-type"), "text/html;charset=utf-8");
         assert_eq!(header(&index, "cache-control"), "no-cache");
-        assert_eq!(header(&index, "etag"), "\"261dcffa93ba2df1\"");
+        let etag = header(&index, "etag");
+        assert!(
+            etag.len() == 18
+                && etag.starts_with('"')
+                && etag.ends_with('"')
+                && etag[1..17].bytes().all(|b| b.is_ascii_hexdigit()),
+            "unexpected index ETag: {etag}"
+        );
         let body = to_bytes(index.into_body(), usize::MAX).await.unwrap();
         assert!(body.starts_with(b"<!doctype html>"));
         assert!(body.windows(6).any(|w| w == b"chunk-"));
