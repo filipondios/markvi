@@ -136,7 +136,7 @@ test("a server resync forces a full refresh and is shared with the other windows
   expect(other.resyncs).toEqual([true]);
 });
 
-test("without Web Locks or BroadcastChannel it opens its own stream, like before", () => {
+test("without Web Locks or BroadcastChannel it opens its own stream", () => {
   const sources: FakeSource[] = [];
   const events: string[] = [];
   const resyncs: boolean[] = [];

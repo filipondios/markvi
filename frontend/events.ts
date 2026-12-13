@@ -7,7 +7,8 @@
 //
 // The leader is chosen with Web Locks: the browser releases the lock only when that
 // window closes or is discarded, and then the next one in the queue takes over.
-// Without Web Locks or without BroadcastChannel a stream of its own is opened, as before.
+// Without Web Locks or without BroadcastChannel a stream of its own is opened, and this
+// window is always the leader.
 
 import type { DiskEvent as WireDiskEvent } from "./generated/DiskEvent.ts";
 
