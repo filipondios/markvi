@@ -1,15 +1,19 @@
 // MarkVi path conventions. Without Node or DOM: the server and the browser use
 // them. All relative paths are POSIX, without `./` or a leading `/`.
 
-export const VIEW_PREFIX = "/view/";
-export const FILES_PREFIX = "/files/";
-export const CONFIG_URL = "/api/config";
-export const TREE_URL = "/api/tree";
-export const FILES_URL = "/api/file";
-export const MOVE_URL = "/api/move";
-export const SEARCH_URL = "/api/search";
-export const BACKLINKS_URL = "/api/backlinks";
-export const EVENTS_URL = "/api/events";
+import { FILES_URL, VIEW_PREFIX } from "../generated/constants.ts";
+
+export {
+  BACKLINKS_URL,
+  CONFIG_URL,
+  EVENTS_URL,
+  FILES_PREFIX,
+  FILES_URL,
+  MOVE_URL,
+  SEARCH_URL,
+  TREE_URL,
+  VIEW_PREFIX,
+} from "../generated/constants.ts";
 
 /** Lenient API path: sanitizes separators and prefixes. */
 export function normalizePath(path: string): string {
