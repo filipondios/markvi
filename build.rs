@@ -16,6 +16,18 @@ fn main() {
     let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let dist = crate_dir.join("frontend").join("dist");
     let manifest = dist.join("manifest.json");
+    if !manifest.is_file() && env::var_os("CARGO_FEATURE_TS_EXPORT").is_some() {
+        // Generating the TypeScript types must not require the frontend to be built
+        // (the frontend itself imports `frontend/generated`): embed nothing.
+        println!("cargo:warning=frontend/dist not found: embedding no assets (ts-export)");
+        let out = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR")).join("frontend_assets.rs");
+        fs::write(
+            out,
+            "pub const MANIFEST: &str = \"{}\";\npub static FILES: &[(&str, &[u8])] = &[];\n",
+        )
+        .expect("escritura de frontend_assets.rs");
+        return;
+    }
     if !manifest.is_file() {
         panic!(
             "no existe {}. Ejecuta `bun run frontend:build` antes de compilar Markvi.",
