@@ -404,8 +404,9 @@ pub struct FoundLink {
     target: String,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub enum LinkKind {
     Wiki,
     Markdown,
@@ -701,6 +702,17 @@ pub fn markdown_target(destination: &str, from: &str) -> Option<String> {
     (!resolved.starts_with("..")).then_some(resolved)
 }
 
+/// File that a link written in `from` points to, or `None` if it does not exist.
+/// The only place where link destinations are resolved: the backlinks and
+/// `POST /api/resolve` (what the frontend paints) both use it, so what is rendered and what
+/// is counted as a backlink cannot disagree.
+pub fn resolve_link(index: &WikiIndex, kind: LinkKind, target: &str, from: &str) -> Option<String> {
+    match kind {
+        LinkKind::Wiki => index.resolve(target, from),
+        LinkKind::Markdown => markdown_target(target, from),
+    }
+}
+
 pub fn find_backlinks(
     source: &str,
     from: &str,
@@ -718,11 +730,7 @@ pub fn find_backlinks(
     let mut by_line: std::collections::BTreeMap<usize, Vec<(usize, usize)>> =
         std::collections::BTreeMap::new();
     for link in extract_links(source) {
-        let resolved = match link.kind {
-            LinkKind::Wiki => index.resolve(&link.target, from),
-            LinkKind::Markdown => markdown_target(&link.target, from),
-        };
-        if resolved.as_deref() != Some(to) {
+        if resolve_link(index, link.kind, &link.target, from).as_deref() != Some(to) {
             continue;
         }
         by_line.entry(link.line).or_default().push(link.range);

@@ -14,6 +14,7 @@ pub const TREE_URL: &str = "/api/tree";
 pub const FILES_URL: &str = "/api/file";
 pub const MOVE_URL: &str = "/api/move";
 pub const SEARCH_URL: &str = "/api/search";
+pub const RESOLVE_URL: &str = "/api/resolve";
 pub const BACKLINKS_URL: &str = "/api/backlinks";
 pub const EVENTS_URL: &str = "/api/events";
 
@@ -93,34 +94,6 @@ pub fn is_safe_path(path: &str) -> bool {
     }
     path.split('/')
         .all(|s| !s.is_empty() && s != ".." && !s.starts_with('.'))
-}
-
-pub fn normalize_new_path(input: &str) -> Option<String> {
-    let mut path = input
-        .trim()
-        .strip_prefix("./")
-        .unwrap_or(input.trim())
-        .to_string();
-    while path.contains("//") {
-        path = path.replace("//", "/");
-    }
-    if path.is_empty() {
-        return None;
-    }
-    if !is_markdown_path(&path) {
-        path.push_str(".md");
-    }
-    if path.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}') {
-        return None;
-    }
-    is_safe_path(&path).then_some(path)
-}
-
-pub fn split_path(path: &str) -> (&str, &str) {
-    match path.rfind('/') {
-        Some(index) => (&path[..index], &path[index + 1..]),
-        None => ("", path),
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -315,31 +288,6 @@ pub fn wiki_links(text: &str) -> Vec<(usize, String, WikiRef)> {
         i += c.len_utf8();
     }
     out
-}
-
-pub fn wiki_label(ref_: &WikiRef) -> String {
-    if !ref_.alias.is_empty() {
-        return ref_.alias.clone();
-    }
-    if !ref_.target.is_empty() && !ref_.heading.is_empty() {
-        return format!("{} > {}", ref_.target, ref_.heading);
-    }
-    if !ref_.target.is_empty() {
-        ref_.target.clone()
-    } else {
-        ref_.heading.clone()
-    }
-}
-
-/// Title slug: removes anything that is not a letter, number, space, `_` or `-`.
-pub fn heading_slug(text: &str) -> String {
-    let cleaned: String = text
-        .trim()
-        .to_lowercase()
-        .chars()
-        .filter(|c| c.is_alphanumeric() || c.is_whitespace() || *c == '_' || *c == '-')
-        .collect();
-    cleaned.split_whitespace().collect::<Vec<_>>().join("-")
 }
 
 pub fn join_relative(base: &str, relative: &str) -> Option<String> {

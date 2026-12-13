@@ -309,8 +309,12 @@ impl Default for StaticAssets {
     }
 }
 
+mod resolve;
+pub use resolve::{ResolveLink, ResolveRequest, ResolveResponse};
+
 #[derive(Clone)]
 pub struct AppState {
+    pub(crate) resolver: Arc<resolve::IndexCache>,
     pub root: Arc<PathBuf>,
     pub port: u16,
     pub config_path: Arc<PathBuf>,
@@ -342,7 +346,10 @@ impl AppState {
             .iter()
             .map(|name| format!("http://{name}{suffix}"))
             .collect();
+        let resolver = Arc::new(resolve::IndexCache::default());
+        resolver.follow(sse.subscribe_events());
         Self {
+            resolver,
             root: Arc::new(root),
             port,
             config_path: Arc::new(config_path),
@@ -939,7 +946,17 @@ impl AppState {
 async fn api_dispatch(State(state): State<AppState>, req: Request) -> Result<Response, ApiError> {
     let path = req.uri().path().to_string();
     let method = req.method().clone();
-    match (path.as_str(), method) {
+    // What changes the set of files also changes where the links point to. The watcher
+    // reports it too, but it can be unavailable (and the client must see it at once).
+    let changes_files = matches!(
+        (path.as_str(), &method),
+        (
+            pure::FILES_URL,
+            &Method::PUT | &Method::POST | &Method::DELETE
+        ) | (pure::MOVE_URL, &Method::POST)
+    );
+    let resolver = state.resolver.clone();
+    let response = match (path.as_str(), method) {
         (pure::TREE_URL, Method::GET) => tree_get(State(state), req).await,
         (pure::FILES_URL, Method::GET) => file_get(State(state), req).await,
         (pure::FILES_URL, Method::PUT) => file_put(State(state), req).await,
@@ -948,10 +965,15 @@ async fn api_dispatch(State(state): State<AppState>, req: Request) -> Result<Res
         (pure::MOVE_URL, Method::POST) => move_post(State(state), req).await,
         (pure::CONFIG_URL, Method::GET) => config_get(State(state), req).await,
         (pure::SEARCH_URL, Method::GET) => search_get(State(state), req).await,
+        (pure::RESOLVE_URL, Method::POST) => resolve::resolve_post(State(state), req).await,
         (pure::BACKLINKS_URL, Method::GET) => backlinks_get(State(state), req).await,
         (pure::EVENTS_URL, Method::GET) => events_get(State(state), req).await,
         _ => Ok(state.assets.fallback()),
+    };
+    if changes_files && matches!(&response, Ok(ok) if ok.status().is_success()) {
+        resolver.invalidate();
     }
+    response
 }
 
 async fn guard_middleware(
