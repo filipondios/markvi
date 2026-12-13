@@ -7,6 +7,7 @@ use crate::{
     fs::{self, MarkdownEntry},
 };
 use futures_util::{stream, StreamExt};
+use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
 use std::sync::Arc;
 
 /// Per-file result: the TS contract uses `hits` here and `results` in the aggregate.
@@ -414,192 +415,237 @@ fn may_have_links(line: &str) -> bool {
     line.contains("[[") || contains_ascii_ci(line, ".md")
 }
 
-/// Replaces inline code with spaces, preserving UTF-16 lengths.
-///
-/// The valid close for an opening run of `ticks` backticks is the first
-/// subsequent run with length `>= ticks` (the TS regex requires that the
-/// delimiter not be followed by more backticks). Runs are computed in a
-/// single pass; `min_failed` remembers the smallest unclosed opening,
-/// because any larger opening will also be unclosed. Without this, every
-/// unclosed opening rescanned to the end of the line (quadratic).
-fn mask_inline_code(line: &str) -> String {
-    let tick = b'`' as u16;
-    let units: Vec<u16> = line.encode_utf16().collect();
-    let mut runs: Vec<(usize, usize)> = Vec::new();
-    let mut at = 0;
-    while at < units.len() {
-        if units[at] == tick {
-            let start = at;
-            while at < units.len() && units[at] == tick {
-                at += 1;
-            }
-            runs.push((start, at - start));
-        } else {
-            at += 1;
-        }
-    }
-    let mut masked = units;
-    let mut min_failed = usize::MAX;
-    let mut index = 0;
-    while index < runs.len() {
-        let (start, ticks) = runs[index];
-        if ticks >= min_failed {
-            index += 1;
-            continue;
-        }
-        match runs[index + 1..].iter().position(|&(_, len)| len >= ticks) {
-            Some(offset) => {
-                let close = index + 1 + offset;
-                let end = runs[close].0 + runs[close].1;
-                for unit in &mut masked[start..end] {
-                    *unit = b' ' as u16;
-                }
-                index = close + 1;
-            }
-            None => {
-                min_failed = ticks;
-                index += 1;
-            }
-        }
-    }
-    String::from_utf16_lossy(&masked)
-}
-
-/// For each position, the first index `>= i` whose unit satisfies `stop`
-/// (or `len` if there is none). A backward pass; queries become O(1).
-fn next_matching(units: &[u16], stop: impl Fn(u16) -> bool) -> Vec<usize> {
-    let mut next = vec![units.len(); units.len() + 1];
-    let mut found = units.len();
-    for index in (0..units.len()).rev() {
-        if stop(units[index]) {
-            found = index;
-        }
-        next[index] = found;
-    }
-    next
-}
-
-fn markdown_links(line: &str) -> Vec<((usize, usize), String)> {
-    let mut out = Vec::new();
-    let units: Vec<u16> = line.encode_utf16().collect();
-    let (nl, close, open_paren) = (b'\n' as u16, b']' as u16, b'(' as u16);
-    let (paren, space, gt) = (b')' as u16, b' ' as u16, b'>' as u16);
-    // "Next delimiter" tables: without them, each `[` with `](` but no `)`
-    // rescanned to the end of the line (quadratic).
-    let next_close = next_matching(&units, |c| c == close || c == nl);
-    let next_non_space = next_matching(&units, |c| c != space);
-    let next_angle_end = next_matching(&units, |c| c == gt || c == nl);
-    let next_dest_end = next_matching(&units, |c| c == paren || c == space || c == nl);
-    let next_paren = next_matching(&units, |c| c == paren || c == nl);
-    let mut at = 0;
-    while at < units.len() {
-        if units[at] != b'[' as u16 {
-            at += 1;
-            continue;
-        }
-        // Skips `![...]` images and looks for `](...)`.
-        if at > 0 && units[at - 1] == b'!' as u16 {
-            at += 1;
-            continue;
-        }
-        if at + 1 >= units.len() {
-            break;
-        }
-        let close_bracket = next_close[at + 1];
-        if close_bracket == units.len() {
-            break;
-        }
-        if units[close_bracket] != close {
-            break;
-        }
-        if close_bracket + 1 >= units.len() || units[close_bracket + 1] != open_paren {
-            at += 1;
-            continue;
-        }
-        let mut cursor = next_non_space[close_bracket + 2];
-        let start = cursor;
-        if cursor < units.len() && units[cursor] == b'<' as u16 {
-            cursor = next_angle_end[cursor + 1];
-            if cursor < units.len() && units[cursor] == gt {
-                cursor += 1;
-            }
-        } else {
-            cursor = next_dest_end[cursor];
-        }
-        let destination_end = cursor;
-        cursor = next_paren[cursor];
-        if cursor >= units.len() || units[cursor] != paren {
-            at += 1;
-            continue;
-        }
-        let target = String::from_utf16_lossy(&units[start..destination_end])
-            .trim_start_matches('<')
-            .trim_end_matches('>')
-            .to_string();
-        out.push(((at, cursor + 1), target));
-        at = cursor + 1;
-    }
-    out
-}
-
-pub fn extract_links(source: &str) -> Vec<FoundLink> {
-    let mut links = Vec::new();
-    let mut fence: Option<(char, usize)> = None;
-    for (index, raw) in split_lines(source).iter().enumerate() {
-        let trimmed = raw.trim_start_matches(' ');
-        let symbol = trimmed.chars().next();
-        let marker = if trimmed.len() <= raw.len()
-            && raw.len() - trimmed.len() <= 3
-            && (symbol == Some('`') || symbol == Some('~'))
-        {
-            let ticks = trimmed.chars().take_while(|c| Some(*c) == symbol).count();
-            if ticks >= 3 {
-                let rest = trimmed[ticks..].trim();
-                // CommonMark: the info string of a backtick fence cannot
-                // contain backticks; that line is plain text.
-                if symbol == Some('`') && rest.contains('`') {
-                    None
-                } else {
-                    Some((symbol.unwrap(), ticks, rest))
-                }
-            } else {
-                None
-            }
-        } else {
-            None
+/// Byte offset where the YAML front matter ends; `0` if there is none. Same rule as
+/// `splitFrontMatter` in the frontend (`frontend/lines.ts`): the renderer drops it before
+/// parsing, so its links do not exist for the reader.
+fn front_matter_end(source: &str) -> usize {
+    fn is_delimiter(line: &str, allow_dots: bool) -> bool {
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        let rest = match line.strip_prefix("---") {
+            Some(rest) => rest,
+            None if allow_dots => match line.strip_prefix("...") {
+                Some(rest) => rest,
+                None => return false,
+            },
+            None => return false,
         };
-        if let Some((symbol, ticks, rest)) = marker {
-            if let Some((open_symbol, open_ticks)) = fence {
-                if symbol == open_symbol && ticks >= open_ticks && rest.is_empty() {
-                    fence = None;
-                }
-                continue;
-            }
-            fence = Some((symbol, ticks));
-            continue;
-        }
-        if fence.is_some() || !may_have_links(raw) {
-            continue;
-        }
-        let text = mask_inline_code(raw);
-        for (start, full, ref_) in wiki_links(&text) {
-            links.push(FoundLink {
-                line: index + 1,
-                range: (start, start + pure::utf16_len(&full)),
-                kind: LinkKind::Wiki,
-                target: ref_.target,
-            });
-        }
-        for (range, target) in markdown_links(&text) {
-            links.push(FoundLink {
-                line: index + 1,
-                range,
-                kind: LinkKind::Markdown,
-                target,
-            });
+        rest.bytes().all(|byte| byte == b' ' || byte == b'\t')
+    }
+    let mut lines = source.split_inclusive('\n');
+    match lines.next() {
+        Some(first) if first.ends_with('\n') && is_delimiter(&first[..first.len() - 1], false) => {}
+        _ => return 0,
+    }
+    let mut offset = source.find('\n').map_or(0, |at| at + 1);
+    for line in lines {
+        offset += line.len();
+        // The closing delimiter must also end with a newline (the TS regex requires it).
+        if line.ends_with('\n') && is_delimiter(&line[..line.len() - 1], true) {
+            return offset;
         }
     }
+    0
+}
+
+/// Whether the character at `at` is preceded by an odd number of backslashes.
+fn is_escaped(text: &str, at: usize) -> bool {
+    text.as_bytes()[..at]
+        .iter()
+        .rev()
+        .take_while(|&&byte| byte == b'\\')
+        .count()
+        % 2
+        == 1
+}
+
+/// Byte offset -> (1-based line, UTF-16 column), lines split like `split_lines`.
+struct LineIndex<'a> {
+    source: &'a str,
+    starts: Vec<usize>,
+    /// Last (byte, UTF-16 column) computed in `column_cache_line`: the links come in
+    /// document order, so the next column is measured from here (otherwise a line
+    /// with many links would be quadratic).
+    cache: std::cell::Cell<(usize, usize, usize)>,
+}
+
+impl<'a> LineIndex<'a> {
+    fn new(source: &'a str) -> Self {
+        let mut starts = vec![0];
+        starts.extend(source.match_indices('\n').map(|(at, _)| at + 1));
+        Self {
+            source,
+            starts,
+            cache: std::cell::Cell::new((0, 0, 0)),
+        }
+    }
+
+    fn line_of(&self, byte: usize) -> usize {
+        self.starts.partition_point(|&start| start <= byte) - 1
+    }
+
+    /// UTF-16 column of `byte` within the line `line` (0-based).
+    fn column(&self, line: usize, byte: usize) -> usize {
+        let from = self.starts[line];
+        let (cached_line, cached_byte, cached_col) = self.cache.get();
+        let (base_byte, base_col) = if cached_line == line && cached_byte <= byte {
+            (cached_byte, cached_col)
+        } else {
+            (from, 0)
+        };
+        let col = base_col + pure::utf16_len(&self.source[base_byte..byte]);
+        self.cache.set((line, byte, col));
+        col
+    }
+
+    /// Line and UTF-16 range of `start..end`; a range that spans several lines is
+    /// cut at the end of the first one.
+    fn locate(&self, start: usize, end: usize) -> (usize, (usize, usize)) {
+        let line = self.line_of(start);
+        let from = self.starts[line];
+        let line_end = self
+            .starts
+            .get(line + 1)
+            .map_or(self.source.len(), |next| next - 1);
+        let line_end = if self.source[from..line_end].ends_with('\r') {
+            line_end - 1
+        } else {
+            line_end
+        };
+        let end = end.min(line_end).max(start);
+        let from_column = self.column(line, start);
+        let to_column = from_column + pure::utf16_len(&self.source[start..end]);
+        (line + 1, (from_column, to_column))
+    }
+}
+
+/// Text that is literal in the source, joined between inline boundaries, where the
+/// `[[wiki]]` links are searched.
+#[derive(Default)]
+struct TextRun {
+    text: String,
+    /// (offset in `text`, offset in the source) of each literal piece.
+    chunks: Vec<(usize, usize)>,
+}
+
+impl TextRun {
+    fn push_literal(&mut self, text: &str, source_start: usize) {
+        self.chunks.push((self.text.len(), source_start));
+        self.text.push_str(text);
+    }
+
+    /// Escapes and entities (`\[`, `&lbrack;`) are not literal: they must not
+    /// join the neighbors into a `[[`.
+    fn push_barrier(&mut self) {
+        self.text.push('\0');
+    }
+
+    fn source_offset(&self, at: usize) -> usize {
+        let chunk = self.chunks.partition_point(|&(start, _)| start <= at) - 1;
+        let (start, source) = self.chunks[chunk];
+        source + (at - start)
+    }
+
+    fn flush(&mut self, base: usize, lines: &LineIndex, out: &mut Vec<FoundLink>) {
+        if self.text.contains("[[") {
+            let (mut byte, mut utf16) = (0, 0);
+            for (offset, full, reference) in wiki_links(&self.text) {
+                for c in self.text[byte..].chars() {
+                    if utf16 == offset {
+                        break;
+                    }
+                    utf16 += c.len_utf16();
+                    byte += c.len_utf8();
+                }
+                if full.contains('\0') {
+                    continue;
+                }
+                let start = base + self.source_offset(byte);
+                let end = base + self.source_offset(byte + full.len() - 1) + 1;
+                let (line, range) = lines.locate(start, end);
+                out.push(FoundLink {
+                    line,
+                    range,
+                    kind: LinkKind::Wiki,
+                    target: reference.target,
+                });
+            }
+        }
+        self.text.clear();
+        self.chunks.clear();
+    }
+}
+
+/// Links of a document as the reader sees them: those of the Markdown that the
+/// frontend renders (CommonMark + GFM + `[[wiki]]`), not the ones that appear inside
+/// code, HTML, comments or escaped. Parity with the renderer is covered by
+/// `tests/links_cases.rs` (fixtures generated with `marked`).
+pub fn extract_links(source: &str) -> Vec<FoundLink> {
+    let base = front_matter_end(source);
+    let body = &source[base..];
+    let lines = LineIndex::new(source);
+    let options = Options::ENABLE_TABLES
+        | Options::ENABLE_STRIKETHROUGH
+        | Options::ENABLE_TASKLISTS
+        | Options::ENABLE_FOOTNOTES;
+    let mut links = Vec::new();
+    let mut run = TextRun::default();
+    let (mut in_code_block, mut in_image) = (false, false);
+    for (event, range) in Parser::new_ext(body, options).into_offset_iter() {
+        match event {
+            Event::Start(Tag::CodeBlock(_)) => {
+                run.flush(base, &lines, &mut links);
+                in_code_block = true;
+            }
+            Event::End(TagEnd::CodeBlock) => in_code_block = false,
+            Event::Text(_) if in_code_block || in_image => {}
+            Event::Text(text) if body[range.clone()] == *text => {
+                // pulldown leaves the backslash of an escape out of the range of the
+                // text that follows it.
+                if is_escaped(body, range.start) && text.as_bytes()[0].is_ascii_punctuation() {
+                    // The escaped character is not literal (it must not form a `[[`).
+                    run.push_barrier();
+                    if text.len() > 1 {
+                        run.push_literal(&text[1..], range.start + 1);
+                    }
+                } else {
+                    run.push_literal(&text, range.start);
+                }
+            }
+            Event::Text(_) => run.push_barrier(),
+            other => {
+                run.flush(base, &lines, &mut links);
+                match other {
+                    Event::Start(Tag::Image { .. }) => in_image = true,
+                    Event::End(TagEnd::Image) => in_image = false,
+                    Event::Start(Tag::Link {
+                        link_type,
+                        dest_url,
+                        ..
+                    }) if !matches!(link_type, LinkType::Autolink | LinkType::Email) => {
+                        let (line, range) = lines.locate(base + range.start, base + range.end);
+                        links.push(FoundLink {
+                            line,
+                            range,
+                            kind: LinkKind::Markdown,
+                            target: dest_url.into_string(),
+                        });
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    run.flush(base, &lines, &mut links);
     links
+}
+
+/// (kind, target) of each link, for the integration tests.
+#[doc(hidden)]
+pub fn extract_links_for_tests(source: &str) -> Vec<(LinkKind, String)> {
+    extract_links(source)
+        .into_iter()
+        .map(|link| (link.kind, link.target))
+        .collect()
 }
 
 pub fn posix_normalize(path: &str) -> String {
@@ -719,161 +765,8 @@ pub async fn search_backlinks(
 
 #[cfg(test)]
 mod tests {
-    fn mask_inline_code_reference(line: &str) -> String {
-        let units: Vec<u16> = line.encode_utf16().collect();
-        let mut masked = units.clone();
-        let mut cursor = 0;
-        while cursor < units.len() {
-            if units[cursor] != b'`' as u16 {
-                cursor += 1;
-                continue;
-            }
-            let mut ticks = 1;
-            while cursor + ticks < units.len() && units[cursor + ticks] == b'`' as u16 {
-                ticks += 1;
-            }
-            // The TS regex requires that the closing delimiter not be followed by more backticks.
-            let mut end = cursor + ticks;
-            let mut found = None;
-            while end + ticks <= units.len() {
-                if units[end..end + ticks].iter().all(|u| *u == b'`' as u16)
-                    && (end + ticks >= units.len() || units[end + ticks] != b'`' as u16)
-                {
-                    found = Some(end + ticks);
-                    break;
-                }
-                end += 1;
-            }
-            if let Some(close) = found {
-                for unit in masked.iter_mut().take(close).skip(cursor) {
-                    *unit = b' ' as u16;
-                }
-                cursor = close;
-            } else {
-                cursor += ticks;
-            }
-        }
-        String::from_utf16_lossy(&masked)
-    }
-
-    fn markdown_links_reference(line: &str) -> Vec<((usize, usize), String)> {
-        let mut out = Vec::new();
-        let units: Vec<u16> = line.encode_utf16().collect();
-        // For each position, the index of the next `]` or line break. Computed
-        // in one pass, avoiding a rescan of the suffix for every `[`.
-        let mut next_close = vec![units.len(); units.len() + 1];
-        let mut next = units.len();
-        for index in (0..units.len()).rev() {
-            if units[index] == b']' as u16 || units[index] == b'\n' as u16 {
-                next = index;
-            }
-            next_close[index] = next;
-        }
-        let mut at = 0;
-        while at < units.len() {
-            if units[at] != b'[' as u16 {
-                at += 1;
-                continue;
-            }
-            // Skips `![...]` images and looks for `](...)`.
-            if at > 0 && units[at - 1] == b'!' as u16 {
-                at += 1;
-                continue;
-            }
-            if at + 1 >= units.len() {
-                break;
-            }
-            let close_bracket = next_close[at + 1];
-            if close_bracket == units.len() {
-                break;
-            }
-            if units[close_bracket] != b']' as u16 {
-                break;
-            }
-            if close_bracket + 1 >= units.len() || units[close_bracket + 1] != b'(' as u16 {
-                at += 1;
-                continue;
-            }
-            let mut cursor = close_bracket + 2;
-            while cursor < units.len() && units[cursor] == b' ' as u16 {
-                cursor += 1;
-            }
-            let start = cursor;
-            if cursor < units.len() && units[cursor] == b'<' as u16 {
-                cursor += 1;
-                while cursor < units.len()
-                    && units[cursor] != b'>' as u16
-                    && units[cursor] != b'\n' as u16
-                {
-                    cursor += 1;
-                }
-                if cursor < units.len() && units[cursor] == b'>' as u16 {
-                    cursor += 1;
-                }
-            } else {
-                while cursor < units.len()
-                    && units[cursor] != b')' as u16
-                    && units[cursor] != b' ' as u16
-                    && units[cursor] != b'\n' as u16
-                {
-                    cursor += 1;
-                }
-            }
-            let destination_end = cursor;
-            while cursor < units.len() && units[cursor] != b')' as u16 && units[cursor] != b'\n' as u16
-            {
-                cursor += 1;
-            }
-            if cursor >= units.len() || units[cursor] != b')' as u16 {
-                at += 1;
-                continue;
-            }
-            let target = String::from_utf16_lossy(&units[start..destination_end])
-                .trim_start_matches('<')
-                .trim_end_matches('>')
-                .to_string();
-            out.push(((at, cursor + 1), target));
-            at = cursor + 1;
-        }
-        out
-    }
-
-    fn lcg(seed: &mut u64) -> u64 {
-        *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-        *seed >> 33
-    }
-
-    #[test]
-    fn mask_inline_code_matches_reference() {
-        let mut seed = 42;
-        let alphabet = ['`', '`', '`', 'a', ' ', '[', 'é', '😀'];
-        for _ in 0..2000 {
-            let len = (lcg(&mut seed) % 60) as usize;
-            let line: String = (0..len)
-                .map(|_| alphabet[(lcg(&mut seed) % alphabet.len() as u64) as usize])
-                .collect();
-            assert_eq!(
-                mask_inline_code(&line),
-                mask_inline_code_reference(&line),
-                "{line:?}"
-            );
-        }
-    }
-
-    #[test]
-    #[cfg_attr(debug_assertions, ignore = "time threshold only in release")]
-    fn mask_inline_code_adversarial_is_linear() {
-        let mut line = String::from("[[");
-        for ticks in (1..=1900).rev() {
-            line.push_str(&"`".repeat(ticks));
-            line.push(' ');
-        }
-        assert!(line.len() > 1_800_000);
-        let start = std::time::Instant::now();
-        let _ = mask_inline_code(&line);
-        assert!(start.elapsed() < std::time::Duration::from_millis(200), "{:?}", start.elapsed());
-    }
-    use super::{decode_percent, mask_inline_code, markdown_links};
+    use super::{decode_percent, extract_links, front_matter_end, LinkKind};
+    use std::time::{Duration, Instant};
 
     #[test]
     fn decode_percent_does_not_panic_on_multibyte_and_leaves_invalid_literal() {
@@ -892,61 +785,69 @@ mod tests {
         );
     }
 
-    #[test]
-    fn markdown_links_linear_on_brackets_without_destination() {
-        let line = format!("{}]", "[".repeat(100_000));
-        let start = std::time::Instant::now();
-        assert!(super::markdown_links(&line).is_empty());
-        assert!(
-            start.elapsed() < std::time::Duration::from_millis(100),
-            "markdown_links took {:?} with 100k brackets",
-            start.elapsed()
-        );
-    }
-    #[test]
-    fn markdown_links_matches_reference() {
-        let mut seed = 7;
-        let alphabet = [
-            '[', '[', ']', ']', '(', '(', ')', ')', '<', '>', ' ', ' ', '!', 'a', 'b', '.', 'm',
-            'd', '/', '#', 'é', '😀',
-        ];
-        for _ in 0..4000 {
-            let len = (lcg(&mut seed) % 50) as usize;
-            let line: String = (0..len)
-                .map(|_| alphabet[(lcg(&mut seed) % alphabet.len() as u64) as usize])
-                .collect();
-            assert_eq!(
-                markdown_links(&line),
-                markdown_links_reference(&line),
-                "{line:?}"
-            );
-        }
-        for line in [
-            "[a](b.md) and [c](<d e.md>) and ![i](x.md) [x]( y.md )",
-            "[[note]] [a](b.md \"title\")",
-        ] {
-            assert_eq!(markdown_links(line), markdown_links_reference(line));
-        }
+    fn summary(source: &str) -> Vec<(usize, (usize, usize), LinkKind, String)> {
+        extract_links(source)
+            .into_iter()
+            .map(|link| (link.line, link.range, link.kind, link.target))
+            .collect()
     }
 
     #[test]
-    #[cfg_attr(debug_assertions, ignore = "time threshold only in release")]
-    fn markdown_links_adversarial_is_linear() {
-        let n = 250_000;
-        let lines = [
-            format!("{}](a{}", "[".repeat(n), "x".repeat(n)),
-            format!("{}](<{}", "[".repeat(n), "<".repeat(n)),
-            format!(".md {}{}", "[a](".repeat(n / 4), "x".repeat(n)),
-            format!(".md {}", "[a]( ".repeat(n / 5)),
-        ];
-        for line in lines {
-            let start = std::time::Instant::now();
-            let _ = markdown_links(&line);
-            assert!(
-                start.elapsed() < std::time::Duration::from_millis(100),
-                "{:?}",
-                start.elapsed()
-            );
+    fn lines_and_ranges_are_utf16_columns_of_the_source() {
+        let source = "intro\r\n😀 [[Nota]] y [a](b.md)\r\n\n> [[Otra|x]]";
+        assert_eq!(
+            summary(source),
+            vec![
+                (2, (3, 11), LinkKind::Wiki, "Nota".to_string()),
+                (2, (14, 23), LinkKind::Markdown, "b.md".to_string()),
+                (4, (2, 12), LinkKind::Wiki, "Otra".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn front_matter_shifts_lines_but_hides_its_links() {
+        let source = "---\ntitle: [[Oculto]]\n---\n[[Visible]]";
+        assert_eq!(
+            summary(source),
+            vec![(4, (0, 11), LinkKind::Wiki, "Visible".to_string())]
+        );
+        // Same rule as splitFrontMatter: without a closing delimiter with a newline, it is not one.
+        assert_eq!(front_matter_end("---\na: 1\n---"), 0);
+        assert_eq!(front_matter_end("---\na: 1\n...\nx"), 13);
+        assert_eq!(front_matter_end("--- \r\na\r\n---\t\r\nx"), 15);
+        assert_eq!(front_matter_end("x\n---\n---\n"), 0);
+    }
+
+    #[test]
+    fn multiline_link_is_cut_at_the_end_of_its_first_line() {
+        assert_eq!(
+            summary("[uno\ndos](b.md)"),
+            vec![(1, (0, 4), LinkKind::Markdown, "b.md".to_string())]
+        );
+    }
+
+    fn assert_fast(source: &str) {
+        let start = Instant::now();
+        let _ = extract_links(source);
+        assert!(start.elapsed() < Duration::from_millis(1500), "{:?}", start.elapsed());
+    }
+
+    #[test]
+    fn adversarial_inputs_are_linear() {
+        // Many `[` without a destination or closing bracket.
+        assert_fast(&format!("{}]", "[".repeat(100_000)));
+        assert_fast(&"[[".repeat(100_000));
+        assert_fast(&"[[a".repeat(60_000));
+        // Backtick runs of every length (inline code).
+        let mut ticks = String::from("[[");
+        for run in (1..=1500).rev() {
+            ticks.push_str(&"`".repeat(run));
+            ticks.push(' ');
         }
+        assert_fast(&ticks);
+        // Many links in a single line and many escapes.
+        assert_fast(&"[a](b.md) ".repeat(50_000));
+        assert_fast(&"\\[[x]]".repeat(50_000));
     }
 }
