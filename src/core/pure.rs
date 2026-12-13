@@ -17,6 +17,29 @@ pub const SEARCH_URL: &str = "/api/search";
 pub const BACKLINKS_URL: &str = "/api/backlinks";
 pub const EVENTS_URL: &str = "/api/events";
 
+/// Leader key actions (besides `:ex` commands). Shared with the frontend through
+/// `frontend/generated/constants.ts`.
+pub const LEADER_ACTIONS: [&str; 7] = [
+    "find",
+    "grep",
+    "recent",
+    "alternate",
+    "toc",
+    "backlinks",
+    "close",
+];
+
+/// Default leader shortcuts: key that follows the leader and its action.
+pub const DEFAULT_LEADER_KEYS: [(&str, &str); 7] = [
+    ("f", "find"),
+    ("/", "grep"),
+    ("r", "recent"),
+    ("a", "alternate"),
+    ("t", "toc"),
+    ("b", "backlinks"),
+    ("x", "close"),
+];
+
 pub fn is_case_sensitive(query: &str) -> bool {
     query != query.to_lowercase()
 }
@@ -196,15 +219,6 @@ pub struct Config {
 }
 
 pub fn default_config() -> Config {
-    let actions = [
-        ("f", "find"),
-        ("/", "grep"),
-        ("r", "recent"),
-        ("a", "alternate"),
-        ("t", "toc"),
-        ("b", "backlinks"),
-        ("x", "close"),
-    ];
     Config {
         leader: " ".to_string(),
         theme: Theme::Auto,
@@ -214,7 +228,7 @@ pub fn default_config() -> Config {
             relativenumber: false,
             scrolloff: 0,
         },
-        leader_bindings: actions
+        leader_bindings: DEFAULT_LEADER_KEYS
             .iter()
             .map(|(key, action)| LeaderBinding {
                 keys: vec![(*key).to_string()],

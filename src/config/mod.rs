@@ -197,16 +197,7 @@ fn apply_leader(config: &mut Config, value: Option<&toml::Value>, warnings: &mut
             continue;
         }
         let valid = action.is_some_and(|value| {
-            [
-                "find",
-                "grep",
-                "recent",
-                "alternate",
-                "toc",
-                "backlinks",
-                "close",
-            ]
-            .contains(&value)
+            pure::LEADER_ACTIONS.contains(&value)
                 || (value.starts_with(':')
                     && !value[1..].trim().is_empty()
                     && value.encode_utf16().count() <= 200)
