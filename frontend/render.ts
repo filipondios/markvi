@@ -9,15 +9,8 @@ import {
   normalizeNewPath,
   viewUrl,
 } from "./shared/paths.ts";
-import {
-  createWikiIndex,
-  headingSlug,
-  joinRelative,
-  matchWikiLink,
-  wikiLabel,
-  wikiStartRegExp,
-  type WikiIndex,
-} from "./shared/wiki.ts";
+import { createWikiIndex, headingSlug, joinRelative, type WikiIndex } from "./shared/wiki.ts";
+import { wikilinkExtension } from "./wikilink.ts";
 import {
   annotateTokenLines,
   splitFrontMatter,
@@ -61,43 +54,7 @@ if (renderer) {
   }
 }
 
-// [[wiki]] links: the tokenizer only leaves the data in the <a>; the target is
-// resolved later on the DOM (`refreshWikiLinks`), because it depends on the current
-// file and the file list, which can change without re-rendering.
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-
-marked.use({
-  extensions: [
-    {
-      name: "wikilink",
-      level: "inline",
-      start(src: string) {
-        const index = src.indexOf("[[");
-        return index < 0 ? undefined : index;
-      },
-      tokenizer(src: string) {
-        const match = wikiStartRegExp().exec(src);
-        const ref = match && matchWikiLink(match);
-        if (!match || !ref) return undefined;
-        return {
-          type: "wikilink",
-          raw: match[0],
-          target: ref.target,
-          heading: ref.heading,
-          text: wikiLabel(ref),
-        };
-      },
-      renderer(token) {
-        return (
-          `<a class="wikilink" data-wiki-target="${escapeHtml(String(token.target))}"` +
-          ` data-wiki-heading="${escapeHtml(String(token.heading))}">` +
-          `${escapeHtml(String(token.text))}</a>`
-        );
-      },
-    },
-  ],
-});
+marked.use({ extensions: [wikilinkExtension] });
 
 let wikiIndex: WikiIndex | null = null;
 

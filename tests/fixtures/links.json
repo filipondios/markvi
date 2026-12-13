@@ -1,0 +1,4926 @@
+{
+  "cases": [
+    {
+      "id": "plain",
+      "source": "[[Note]] and [a](b.md)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "inline-code",
+      "source": "`[[Note]]` and `[a](b.md)` and [[Real]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Real"
+        }
+      ]
+    },
+    {
+      "id": "fence",
+      "source": "```\n[[Note]]\n[a](b.md)\n```\n[[After]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "After"
+        }
+      ]
+    },
+    {
+      "id": "tilde-fence",
+      "source": "~~~\n[[Note]]\n~~~\n[a](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "indented-code",
+      "source": "text\n\n    [[Note]]\n    [a](b.md)\n\n[[Real]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Real"
+        }
+      ]
+    },
+    {
+      "id": "indented-code-in-list",
+      "source": "- item\n\n      [[Note]]\n      [a](b.md)\n- [[Real]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Real"
+        }
+      ]
+    },
+    {
+      "id": "fence-in-blockquote",
+      "source": "> ```\n> [[Note]]\n> [a](b.md)\n> ```\n\n[[Real]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Real"
+        }
+      ]
+    },
+    {
+      "id": "html-comment",
+      "source": "<!-- [[Note]] [a](b.md) -->\n[[Real]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Real"
+        }
+      ]
+    },
+    {
+      "id": "html-block",
+      "source": "<div>\n[[Note]]\n</div>\n\n[[Real]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Real"
+        }
+      ]
+    },
+    {
+      "id": "inline-html",
+      "source": "<span>[[Note]]</span> <b>[a](b.md)</b>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "escaped",
+      "source": "\\[a](b.md) and \\[\\[Note]] and [\\[Other]]",
+      "links": []
+    },
+    {
+      "id": "escaped-bracket-close",
+      "source": "[a\\](b.md)",
+      "links": []
+    },
+    {
+      "id": "reference-link",
+      "source": "[a][1] and [b] and [c][]\n\n[1]: one.md\n[b]: two.md\n[c]: three.md",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "one.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "two.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "three.md"
+        }
+      ]
+    },
+    {
+      "id": "reference-undefined",
+      "source": "[a][nope] and [b]",
+      "links": []
+    },
+    {
+      "id": "image-is-not-link",
+      "source": "![alt](img.md) [a](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "autolink",
+      "source": "<http://x.com/a.md> and [a](http://x.com/b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.com/a.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.com/b.md"
+        }
+      ]
+    },
+    {
+      "id": "angle-destination",
+      "source": "[a](<my file.md>) [b](<x y.md> \"title\")",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "my file.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "x y.md"
+        }
+      ]
+    },
+    {
+      "id": "title",
+      "source": "[a](b.md \"title\") [c](d.md 'x') [e](f.md (y))",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "d.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "f.md"
+        }
+      ]
+    },
+    {
+      "id": "nested-parens",
+      "source": "[a](b(1).md) [c](d\\).md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b(1).md"
+        },
+        {
+          "kind": "markdown",
+          "target": "d).md"
+        }
+      ]
+    },
+    {
+      "id": "nested-brackets",
+      "source": "[a [b] c](d.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "d.md"
+        }
+      ]
+    },
+    {
+      "id": "link-in-emphasis",
+      "source": "*[a](b.md)* **[[Note]]** ~~[[Gone]]~~",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Gone"
+        }
+      ]
+    },
+    {
+      "id": "heading",
+      "source": "# [[Title]]\n## [a](b.md)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Title"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "table",
+      "source": "| a | b |\n|---|---|\n| [[Note]] | [a](b.md) |",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "task-list",
+      "source": "- [ ] [[Todo]]\n- [x] [a](b.md)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Todo"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "blockquote",
+      "source": "> [[Note]]\n> [a](b.md)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "ordered-list",
+      "source": "1. [[One]]\n2. [a](b.md)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "One"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "wiki-alias",
+      "source": "[[Note|alias]] [[Note#Head]] [[#Only]] [[ spaced ]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": ""
+        },
+        {
+          "kind": "wiki",
+          "target": "spaced"
+        }
+      ]
+    },
+    {
+      "id": "wiki-invalid",
+      "source": "[[]] [[ ]] [[a[b]] [[a\nb]]",
+      "links": []
+    },
+    {
+      "id": "wiki-in-link-text",
+      "source": "[see [[Note]]](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "wiki-in-code-in-link",
+      "source": "[`[[Note]]`](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "link-fragment",
+      "source": "[a](b.md#sec) [c](d.md?x=1) [e](#top)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md#sec"
+        },
+        {
+          "kind": "markdown",
+          "target": "d.md?x=1"
+        },
+        {
+          "kind": "markdown",
+          "target": "#top"
+        }
+      ]
+    },
+    {
+      "id": "percent",
+      "source": "[a](my%20file.md) [b](caf%C3%A9.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "my%20file.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "caf%C3%A9.md"
+        }
+      ]
+    },
+    {
+      "id": "front-matter",
+      "source": "---\ntitle: [[Hidden]]\nlink: [a](hidden.md)\n---\n[[Shown]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Shown"
+        }
+      ]
+    },
+    {
+      "id": "front-matter-unclosed",
+      "source": "---\ntitle: [[Shown]]\n",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Shown"
+        }
+      ]
+    },
+    {
+      "id": "front-matter-dots",
+      "source": "---\ntitle: [[Hidden]]\n...\n[[Shown]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Shown"
+        }
+      ]
+    },
+    {
+      "id": "front-matter-not-first",
+      "source": "text\n---\ntitle: [[Shown]]\n---",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Shown"
+        }
+      ]
+    },
+    {
+      "id": "setext-heading",
+      "source": "[[Title]]\n=====\n\n[a](b.md)\n-----",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Title"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "hard-break",
+      "source": "[[One]]  \n[a](b.md)\\\n[[Two]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "One"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Two"
+        }
+      ]
+    },
+    {
+      "id": "link-spanning-lines",
+      "source": "[multi\nline](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "unicode",
+      "source": "[[Ñandú]] [á](ü.md) 😀 [[Emoji😀]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Ñandú"
+        },
+        {
+          "kind": "markdown",
+          "target": "ü.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Emoji😀"
+        }
+      ]
+    },
+    {
+      "id": "crlf",
+      "source": "[[One]]\r\n[a](b.md)\r\n```\r\n[[No]]\r\n```\r\n",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "One"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "html-entity",
+      "source": "&lbrack;&lbrack;Note]] [[Real]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Real"
+        }
+      ]
+    },
+    {
+      "id": "empty-destination",
+      "source": "[a]() [b](<>) [c](.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": ""
+        },
+        {
+          "kind": "markdown",
+          "target": ""
+        },
+        {
+          "kind": "markdown",
+          "target": ".md"
+        }
+      ]
+    },
+    {
+      "id": "double-backtick",
+      "source": "``[[Note]]`` and ` `` ` [[Real]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Real"
+        }
+      ]
+    },
+    {
+      "id": "unclosed-fence",
+      "source": "```\n[[Note]]\n[a](b.md)",
+      "links": []
+    },
+    {
+      "id": "fence-longer-close",
+      "source": "````\n```\n[[Note]]\n```\n````\n[[Real]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Real"
+        }
+      ]
+    },
+    {
+      "id": "fence-info-backtick",
+      "source": "``` a`b\n[[Real]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Real"
+        }
+      ]
+    },
+    {
+      "id": "footnote",
+      "source": "text[^1] [[Note]]\n\n[^1]: see [a](b.md) and [[Foot]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Foot"
+        }
+      ]
+    },
+    {
+      "id": "random-000",
+      "source": "```<span>![img](p.md)~~~[[Note]][[Other|alias]][[Other|alias]]]]~~</span><!-- [[C]] -->",
+      "links": []
+    },
+    {
+      "id": "random-001",
+      "source": "<!-- [[C]] -->[[[[Dir/Deep#Head]]1. \n1. \n[a](b.md)\n`[[Code]]`~~",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-002",
+      "source": "- 1.   \\[[Other|alias]]````1. 1. ",
+      "links": []
+    },
+    {
+      "id": "random-003",
+      "source": " [[Other|alias]]😀\n**  *1. \\[\\[Esc]][[Note]]```[[Other|alias]])    ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-004",
+      "source": "\n[a](b.md)<!-- [[C]] -->``- `[[Code]]`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-005",
+      "source": "``<!-- [[C]] --> > <http://x.md>[**![img](p.md)|",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-006",
+      "source": "\\[\\[Esc]]~~<http://x.md>\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-007",
+      "source": "![img](p.md)[1]: r.md- [|> <http://x.md>[[`[[Code]]`~~    <http://x.md>````\\[a](b.md)# [ref][1])*\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-008",
+      "source": "\\[\\[Esc]]]](",
+      "links": []
+    },
+    {
+      "id": "random-009",
+      "source": "ñ``1.   ```[x](y.md)`[[Dir/Deep#Head]]  [\n---`[x](y.md)`[ref][1]<span>]]\nñ[c](dir/d.md#x)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-010",
+      "source": "]][ref][1]````]][a](b.md)😀\n(\\[[[\n*",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-011",
+      "source": "\n\n)[  [c](dir/d.md#x)> # text---</span>",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-012",
+      "source": "([[Other|alias]]]][ref][1]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-013",
+      "source": "\n*\n~~`[x](y.md)`> [[Note]] `[[Code]]`[ref][1]`[[Code]]`<http://x.md><span>`[ ]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-014",
+      "source": ") [[]]</span># *<!-- [[C]] -->\\[a](b.md)``[c](dir/d.md#x)**````",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-015",
+      "source": "]] [ref][1]*[[Note]] ```\n\n\n <span>\n\nñ# ``(`[x](y.md)`",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-016",
+      "source": "```\\[a](b.md)# - \\[[Note]]---    \\[a](b.md)[> ~~[[Other|alias]]<!-- [[C]] -->]][1]: r.md)> [[Note]]",
+      "links": []
+    },
+    {
+      "id": "random-017",
+      "source": " ~~\n  \n\n\\[a](b.md)[[Dir/Deep#Head]]\n\n\n\n\n<span>~~**",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-018",
+      "source": "[[Other|alias]][c](dir/d.md#x)</span>]`[x](y.md)``[[Code]]`\\😀---![img](p.md)<!-- [[C]] -->![img](p.md)]](]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-019",
+      "source": "--- \\[\\[Esc]][[Dir/Deep#Head]]]])<http://x.md>|~~~)\\[a](b.md)text[[\\[[Other|alias]] <span>😀<http://x.md>|",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-020",
+      "source": "*~~~[a](b.md)\n1. [`<http://x.md>```# ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-021",
+      "source": "\\[\\[Esc]]~~~ ~~ 1. ````# \n\n[a](b.md)[1]: r.md[[",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-022",
+      "source": ")1. ![img](p.md)---** texttext- - `[[Code]]``[x](y.md)`\n```😀",
+      "links": []
+    },
+    {
+      "id": "random-023",
+      "source": "`[x](y.md)`- [ref][1]`[[Code]]`1.   ([[Note]]\\1. ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-024",
+      "source": "\n<http://x.md>|</span>[a](b.md)`[x](y.md)` `[[Code]]``[x](y.md)`\n\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-025",
+      "source": "[[Note]]    \\[\\[Esc]]\n`[x](y.md)` ]]![img](p.md)````~~~> <span>```~~ [[",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-026",
+      "source": "[a](b.md)\n\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-027",
+      "source": " ]][[    *``  <http://x.md>]😀|---",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-028",
+      "source": "|~~ñ1. |~~</span>][[Dir/Deep#Head]]\\[\\[Esc]]](",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-029",
+      "source": "[1]: r.md    [ref][1]text    😀</span>*1. 1. [",
+      "links": []
+    },
+    {
+      "id": "random-030",
+      "source": "[[Note]]])    )\\[a](b.md)[[Note]][[Other|alias]] \n",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-031",
+      "source": "[[Other|alias]]``![img](p.md)\n]]\\~~[ref][1]text[ref][1]`[[Code]]`😀[1]: r.md`[[Code]]`\\1.  ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-032",
+      "source": "]] [[[[Note]]-  ~~~\\[\\[Esc]]`` [[Dir/Deep#Head]]> ```",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-033",
+      "source": "\\[\\[Esc]]````>  [[Other|alias]]\\[\\[Esc]]    ![img](p.md)>  |# [c](dir/d.md#x)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-034",
+      "source": ")<http://x.md>``![img](p.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-035",
+      "source": "]] [a](b.md)![img](p.md)<span>[1]: r.md*</span>[[Other|alias]]``````[~~[\n````\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-036",
+      "source": "\n`[[Code]]`[a](b.md)[1]: r.md\n\n\\[[Note]])\\[a](b.md)[a](b.md)\\[\\[Esc]][ref][1][a](b.md)````\\[\\[Esc]][a](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-037",
+      "source": "~~]]# ",
+      "links": []
+    },
+    {
+      "id": "random-038",
+      "source": "<span>\\[\\[Esc]]<http://x.md>````1. (    *[[Other|alias]]*\n\\text[1]: r.md---[a](b.md)<span><span># ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-039",
+      "source": "😀~~~<http://x.md>|",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-040",
+      "source": ")`[[Code]]``[x](y.md)`\n\n[a](b.md)`[[Code]]`````))    [[Dir/Deep#Head]]````[x](y.md)`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-041",
+      "source": "[c](dir/d.md#x)</span>\n    😀- `[x](y.md)`1. [a](b.md)[[Other|alias]](\n**[[Dir/Deep#Head]] ( [",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-042",
+      "source": "> \n\n![img](p.md)[c](dir/d.md#x)text\\[\\[Esc]]`[x](y.md)`(> ```~~\\[a](b.md)[``",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-043",
+      "source": "[ref][1][`]😀[<http://x.md>[[# (*`[x](y.md)`<span>``[x](y.md)`# (",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        }
+      ]
+    },
+    {
+      "id": "random-044",
+      "source": "> ![img](p.md)``*```[[text😀😀<!-- [[C]] --><!-- [[C]] -->[[Dir/Deep#Head]]\n[a](b.md)|)![img](p.md)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-045",
+      "source": "\n`[x](y.md)` [a](b.md)```[[[ref][1]|`[[Code]]`</span>😀``]`[[Code]]`|<http://x.md>~~~\n[]",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-046",
+      "source": "]`[[Code]]`[1]: r.md)```[ref][1]--- *![img](p.md) <!-- [[C]] -->---# \n\n**",
+      "links": []
+    },
+    {
+      "id": "random-047",
+      "source": "[[Other|alias]]```    ~~~~~</span>]|[c](dir/d.md#x)# </span><!-- [[C]] -->  1. ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-048",
+      "source": "    text[[Other|alias]]\n\n\n-  ` \\[\\[Esc]]",
+      "links": []
+    },
+    {
+      "id": "random-049",
+      "source": "\\[\\[Esc]]# text",
+      "links": []
+    },
+    {
+      "id": "random-050",
+      "source": "<!-- [[C]] --> [[ </span></span>````text\n![img](p.md)",
+      "links": []
+    },
+    {
+      "id": "random-051",
+      "source": "\n  - <!-- [[C]] -->1. 😀![img](p.md)|[1]: r.md*``<!-- [[C]] -->**|[1]: r.md`[x](y.md)`<http://x.md>",
+      "links": []
+    },
+    {
+      "id": "random-052",
+      "source": "> ñ\n\n<!-- [[C]] -->  ]]\\[\\[Esc]]`text---[1]: r.md[[Note]]*text",
+      "links": []
+    },
+    {
+      "id": "random-053",
+      "source": " [[\n\n ()[[`[[Code]]`\n<http://x.md>",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-054",
+      "source": ")<http://x.md>[1]: r.md[c](dir/d.md#x)text ]][[Other|alias]]\\[[Note]] <http://x.md>[c](dir/d.md#x))[ref][1]",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-055",
+      "source": "[ref][1]# -  |(\n`[x](y.md)`",
+      "links": []
+    },
+    {
+      "id": "random-056",
+      "source": "![img](p.md)# \\[\\[Esc]] ![img](p.md)|",
+      "links": []
+    },
+    {
+      "id": "random-057",
+      "source": "```~~[c](dir/d.md#x)1. - [[~~~~~# 😀```` )\\[\\[Esc]]😀",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-058",
+      "source": "[<span>[ref][1]|1. \\> text]`[[Code]]`",
+      "links": []
+    },
+    {
+      "id": "random-059",
+      "source": "<!-- [[C]] -->![img](p.md)\n\\[\\[Esc]]*<!-- [[C]] -->````)\n[a](b.md)\\[a](b.md)`[x](y.md)`# \\[\\[Esc]][a](b.md)\\[a](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-060",
+      "source": "[a](b.md)[[Other|alias]]texttext~~  <span>[1]: r.md`[x](y.md)`</span>( ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-061",
+      "source": "  😀[[]]|*[<http://x.md>`[[Code]]`((\n![img](p.md)<http://x.md>[[|<!-- [[C]] -->````<http://x.md> ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-062",
+      "source": "1. ~~~[ref][1]*",
+      "links": []
+    },
+    {
+      "id": "random-063",
+      "source": "*</span> (\\[a](b.md)[ref][1]# [\n\\[a](b.md)\\[\\[Esc]]\n`[[Code]]`[1]: r.md",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-064",
+      "source": "`[x](y.md)````[[\\```` \n\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        }
+      ]
+    },
+    {
+      "id": "random-065",
+      "source": "😀<http://x.md>![img](p.md)</span>~~[[Dir/Deep#Head]]~~</span>[|~~~\n\n ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-066",
+      "source": "*)`[    ",
+      "links": []
+    },
+    {
+      "id": "random-067",
+      "source": "    # [ref][1][1]: r.md[[Other|alias]]<span>[ref][1]~~~]][[  ~~",
+      "links": []
+    },
+    {
+      "id": "random-068",
+      "source": "|ñ---  ",
+      "links": []
+    },
+    {
+      "id": "random-069",
+      "source": "[1]: r.md#     [[Dir/Deep#Head]]ñ[a](b.md)[ref][1] ``\n\n<!-- [[C]] -->[ref][1]]]~~````</span>|",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-070",
+      "source": "- [1]: r.md\n~~~",
+      "links": []
+    },
+    {
+      "id": "random-071",
+      "source": "\\[\\[Esc]]<http://x.md>[c](dir/d.md#x)| [c](dir/d.md#x)``\n\n*text</span>![img](p.md)[[Note]]\n~~[1]: r.md`[x](y.md)`*",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-072",
+      "source": "[[c](dir/d.md#x)<http://x.md>![img](p.md)]][1]: r.md[c](dir/d.md#x)[[Note]]]````<!-- [[C]] -->> ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-073",
+      "source": "<!-- [[C]] -->\n\n`[[Code]]```[x](y.md)`> `\\[a](b.md)````~~  ~~~\n\n[c](dir/d.md#x)`[x](y.md)`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-074",
+      "source": "<!-- [[C]] -->\\[\\[Esc]]    \n)[ref][1][[*\n))<http://x.md>",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-075",
+      "source": "![img](p.md)[[<!-- [[C]] -->[[Dir/Deep#Head]]\n\n\n]]![img](p.md)~~ </span>- \n\n*",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-076",
+      "source": " *]]`[[Code]]`ñ*![img](p.md) *</span>`[x](y.md)`![img](p.md)`[x](y.md)`|]\\[\\[Esc]][1]: r.md",
+      "links": []
+    },
+    {
+      "id": "random-077",
+      "source": "<http://x.md>[1]: r.md**# </span><!-- [[C]] -->[a](b.md)<http://x.md>]]`` <span> 1. ]]😀😀text",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-078",
+      "source": "*\n\ntext]]<!-- [[C]] -->)---[a](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-079",
+      "source": "ñ</span>~~[[ñ~~* ~~[c](dir/d.md#x)|<span>[[Dir/Deep#Head]] \n]]\\[\\[Esc]]``)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-080",
+      "source": "\n\n>   |\\[a](b.md)\n\n\nñ ([c](dir/d.md#x)> [a](b.md)ñ [[Other|alias]]\n😀",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-081",
+      "source": "|[a](b.md)``\\[a](b.md)]~~ [[Other|alias]][1]: r.md\\\n\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-082",
+      "source": "~~</span> `|  \n\n)#  <span>|",
+      "links": []
+    },
+    {
+      "id": "random-083",
+      "source": "[[Dir/Deep#Head]]\\[a](b.md)<!-- [[C]] -->[c](dir/d.md#x)~~****]]<http://x.md>\\[a](b.md)<span>- `[x](y.md)`text",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-084",
+      "source": "]]    ```",
+      "links": []
+    },
+    {
+      "id": "random-085",
+      "source": "ñ![img](p.md)</span>  <span>*<!-- [[C]] -->~~`[x](y.md)`)> ",
+      "links": []
+    },
+    {
+      "id": "random-086",
+      "source": "[[Other|alias]]    text[a](b.md)  1. ---",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-087",
+      "source": "\\[\\[Esc]]    # ~~~\n`[x](y.md)`(**  <!-- [[C]] --># <span>~~~``<span>**---|`",
+      "links": []
+    },
+    {
+      "id": "random-088",
+      "source": "[[1]: r.md[[Dir/Deep#Head]]][[Note]]</span>~~~````````````> ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-089",
+      "source": "|``[1]: r.md[a](b.md)~~``<span>[[[Other|alias]]\n  [[Note]]ñ \n![img](p.md)</span>``",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-090",
+      "source": "![img](p.md)\\[\\[Esc]]ñ",
+      "links": []
+    },
+    {
+      "id": "random-091",
+      "source": "* \n---",
+      "links": []
+    },
+    {
+      "id": "random-092",
+      "source": "```)][**[[Note]][ref][1]\\~~~ </span>",
+      "links": []
+    },
+    {
+      "id": "random-093",
+      "source": "text1. \\[a](b.md)(~~<span>\n# \n\n</span>[c](dir/d.md#x)*`[[Code]]`\\`````])\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-094",
+      "source": "[[)---\\[\\[Esc]]\n[[    `[x](y.md)`````- \\[a](b.md)[ref][1]<span>`[[Code]]`",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-095",
+      "source": "```[[[Other|alias]])[[Other|alias]][c](dir/d.md#x)",
+      "links": []
+    },
+    {
+      "id": "random-096",
+      "source": " [c](dir/d.md#x) <span>1. 1. ``> [[Other|alias]]ñ\\**|\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-097",
+      "source": "- 😀<!-- [[C]] -->------\n)[1]: r.md* ``[c](dir/d.md#x)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-098",
+      "source": "#  [[Other|alias]]<http://x.md>[[[1]: r.md**~~~[c](dir/d.md#x)`[[Code]]`---**<http://x.md>[[</span>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-099",
+      "source": "\\[a](b.md)\\[\\[Esc]][1]: r.md~~~]`[x](y.md)`ñ[a](b.md)`[x](y.md)`\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-100",
+      "source": "[a](b.md)[a](b.md)    ---\n*",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-101",
+      "source": "\\[a](b.md)<span>\\]]``> [a](b.md)[[Other|alias]][[Note]] \\[\\[Esc]]``[1]: r.md[a](b.md)|",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-102",
+      "source": "\\[\\[Esc]]---\n\n[c](dir/d.md#x)**  [[[Dir/Deep#Head]]~~~~ñ)(![img](p.md)** `[x](y.md)`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-103",
+      "source": "`[[Code]]`~~~<span>[a](b.md)`    ![img](p.md)\\`*1.  \\1. ```\n ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-104",
+      "source": "~~\n\n `[[Code]]`[c](dir/d.md#x)\\[c](dir/d.md#x)\n\n[[[c](dir/d.md#x)[ref][1]\\[\\[Esc]][1]: r.md<http://x.md>\\[a](b.md)*[[Dir/Deep#Head]]`[x](y.md)`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-105",
+      "source": "[ref][1][[Dir/Deep#Head]]```[[Other|alias]]  - 😀][[Dir/Deep#Head]]text[1]: r.md ![img](p.md)`",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-106",
+      "source": "[[Note]]\n\n# <span> - `[[Code]]`",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-107",
+      "source": "][\n---<!-- [[C]] -->~~1. [[Dir/Deep#Head]][c](dir/d.md#x)`[[Code]]```````)</span>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-108",
+      "source": "[[text|",
+      "links": []
+    },
+    {
+      "id": "random-109",
+      "source": "<!-- [[C]] -->[[Dir/Deep#Head]][[\n<http://x.md>\\",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-110",
+      "source": "[[Other|alias]]  [[ > \\[\\[Esc]]*",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-111",
+      "source": "[[Dir/Deep#Head]][  [\n\n[ref][1][[ (<http://x.md>)\\\\    \\[a](b.md)[[Dir/Deep#Head]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-112",
+      "source": "</span>\n\n````",
+      "links": []
+    },
+    {
+      "id": "random-113",
+      "source": "\n\n*[1]: r.md\n``[a](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-114",
+      "source": "[[Dir/Deep#Head]]`[x](y.md)`**ñ]]\n😀~~~~~~~~# <http://x.md>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-115",
+      "source": "<http://x.md>]- [ref][1]`[[Code]]`[[Note]]````\n[ref][1]<span>)- \n[[[[Dir/Deep#Head]]\n [ref][1]",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-116",
+      "source": "</span>([ref][1]**\n    1. [[Note]]![img](p.md)1. [[Other|alias]][ref][1]]][ref][1]\\[a](b.md)`````]`[[Code]]`😀",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-117",
+      "source": "\n---)|`[[Code]]``[[Code]]`[[Other|alias]]<span>  `[[Code]]`[[Other|alias]]\n *- \\[a](b.md)\\[a](b.md) ]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-118",
+      "source": "ñ\n[[Other|alias]] |<span>   ![img](p.md)[a](b.md)~~`[x](y.md)``[[Code]]`",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-119",
+      "source": " ---]> [ref][1]````|~~~[[\n(",
+      "links": []
+    },
+    {
+      "id": "random-120",
+      "source": "[[Note]][c](dir/d.md#x)![img](p.md)![img](p.md)\n</span></span>> `[[Code]]`[a](b.md)😀ñ**`[x](y.md)`",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-121",
+      "source": "[`[[Code]]`text[ref][1]</span>",
+      "links": []
+    },
+    {
+      "id": "random-122",
+      "source": " `# [c](dir/d.md#x)\n\n`[[Code]]`text```**[c](dir/d.md#x)*\\[\\[Esc]]`` ---<http://x.md>[1]: r.md\n\n[[Dir/Deep#Head]]",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-123",
+      "source": "  [[a](b.md)>  ``    > >  \\[\\[Esc]]- </span>`[x](y.md)```[[<!-- [[C]] -->",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        }
+      ]
+    },
+    {
+      "id": "random-124",
+      "source": "[ref][1]\n\n    😀> <http://x.md>\\) [c](dir/d.md#x)ñ",
+      "links": []
+    },
+    {
+      "id": "random-125",
+      "source": "[a](b.md)(`[[Code]]`</span>`[[Code]]`)*---</span>- [c](dir/d.md#x)\n[[<!-- [[C]] -->[ [c](dir/d.md#x)[1]: r.md",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-126",
+      "source": "[[Note]]|``<!-- [[C]] -->[ref][1]~~[1]: r.md``````[[Other|alias]]``[[Other|alias]]`[[Code]]`][1]: r.md[",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-127",
+      "source": "\n\n[[**``**`    \n    ~~",
+      "links": []
+    },
+    {
+      "id": "random-128",
+      "source": "*     \n![img](p.md)</span>![img](p.md)`[[Code]]`*<span>`[[`[[Code]]`\n\\\n![img](p.md)``",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-129",
+      "source": "|   \n~~~~~  ````[[Other|alias]]",
+      "links": []
+    },
+    {
+      "id": "random-130",
+      "source": "*<!-- [[C]] -->ñ ```",
+      "links": []
+    },
+    {
+      "id": "random-131",
+      "source": " <!-- [[C]] -->\\> ([c](dir/d.md#x) **``\n---![img](p.md)",
+      "links": []
+    },
+    {
+      "id": "random-132",
+      "source": "````\\[a](b.md)*",
+      "links": []
+    },
+    {
+      "id": "random-133",
+      "source": "[[Dir/Deep#Head]]\n**[[\n\n</span>  # # (``[[\n[[Other|alias]]]]<!-- [[C]] -->(",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-134",
+      "source": "````\n(`# [a](b.md)`</span>---~~ # </span>``[x](y.md)`[c](dir/d.md#x)``",
+      "links": []
+    },
+    {
+      "id": "random-135",
+      "source": "`[[Code]]`|```(`\n[[Other|alias]]\\[\\[Esc]](text<!-- [[C]] -->---`[x](y.md)`- `[x](y.md)`[a](b.md)~~-     ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-136",
+      "source": "[1]: r.md <!-- [[C]] -->[]] \n😀\\[a](b.md)[````````~~~**>   |> ",
+      "links": []
+    },
+    {
+      "id": "random-137",
+      "source": "``[ref][1][[Note]](text\\[\\[Esc]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-138",
+      "source": " [[Dir/Deep#Head]]````text  ---(\n[c](dir/d.md#x)[ref][1]~~~ ~~~  ```![img](p.md)text",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-139",
+      "source": "\\[\\[Esc]][a](b.md)``[x](y.md)`<!-- [[C]] -->[[Other|alias]]\n    ---`[[Code]]`[[Note]]- [[Dir/Deep#Head]][1]: r.md[[Other|alias]] ñ```)~~",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Code"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-140",
+      "source": "text**---\n\\[a](b.md)|</span>\\\n",
+      "links": []
+    },
+    {
+      "id": "random-141",
+      "source": "        😀 [[Other|alias]](text",
+      "links": []
+    },
+    {
+      "id": "random-142",
+      "source": "\n\\````[<!-- [[C]] -->[c](dir/d.md#x)[1]: r.md`[x](y.md)``[[Code]]` `` ][a](b.md)\n---- ``\\[a](b.md)ñ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-143",
+      "source": "`[x](y.md)`]]![img](p.md)`[[Code]]`\n\n|[ref][1]<span>`<http://x.md>|[[Dir/Deep#Head]][[Dir/Deep#Head]]([1]: r.md<span>~~~]]---",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-144",
+      "source": "|\\[a](b.md)1. [[Dir/Deep#Head]]![img](p.md)````~~~`[[Code]]`<http://x.md>``",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-145",
+      "source": "~~~<http://x.md>      > [[Dir/Deep#Head]](~~<span>)😀``😀<span>text </span>- > ",
+      "links": []
+    },
+    {
+      "id": "random-146",
+      "source": "ñ[[<!-- [[C]] -->    ---``>  ~~```[[Code]]`<!-- [[C]] -->```<span> \ntext]]~~<!-- [[C]] -->",
+      "links": []
+    },
+    {
+      "id": "random-147",
+      "source": "<span>)\\[[Other|alias]]",
+      "links": []
+    },
+    {
+      "id": "random-148",
+      "source": "````> ````` <!-- [[C]] -->\n~~<span></span>1. `[x](y.md)`\n> [[Other|alias]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-149",
+      "source": "    [1]: r.md]])# ```[1]: r.md\n\n```> 😀😀<span>````[1]: r.md<span>\n",
+      "links": []
+    },
+    {
+      "id": "random-150",
+      "source": "|`[x](y.md)`[a](b.md)😀)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-151",
+      "source": "[# ````\n- [1]: r.md)</span>`~~~\\[\\[Esc]]![img](p.md)</span>[[Dir/Deep#Head]][[Note]][c](dir/d.md#x))````<span>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-152",
+      "source": "*`[x](y.md)`  `[[Code]]````~~~\n- *````[1]: r.md😀*) ---[[",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-153",
+      "source": "|[[[c](dir/d.md#x))- ` *[1]: r.mdñ![img](p.md)[text`[x](y.md)`1.  ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        }
+      ]
+    },
+    {
+      "id": "random-154",
+      "source": "```[**---\\ñ",
+      "links": []
+    },
+    {
+      "id": "random-155",
+      "source": "# `[[[[`[x](y.md)`(# ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        }
+      ]
+    },
+    {
+      "id": "random-156",
+      "source": ")  \n\\[a](b.md)<http://x.md><span>[1]: r.mdñ[[Dir/Deep#Head]]![img](p.md) ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-157",
+      "source": "~~````text|<!-- [[C]] -->\n\\]]\n)---",
+      "links": []
+    },
+    {
+      "id": "random-158",
+      "source": "\\[\\[Esc]]\\[a](b.md)[[ text[    ````]> \ntexttext- ñ`[[Code]]``````texttext",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-159",
+      "source": " `[a](b.md)😀````[[Other|alias]]`[x](y.md)`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        }
+      ]
+    },
+    {
+      "id": "random-160",
+      "source": "> [1]: r.md# <span>    \n\n)  ( |[ref][1]</span>[[Dir/Deep#Head]]---~~<http://x.md>|`[[Code]]`text",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-161",
+      "source": "\n[a](b.md)![img](p.md) \n |text```~~~[c](dir/d.md#x)\n\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-162",
+      "source": " \n`[[Code]]`😀(\n][[    \n [[Note]]~~",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-163",
+      "source": "    > ---``</span>\\[a](b.md)[c](dir/d.md#x)[[Other|alias]]text",
+      "links": []
+    },
+    {
+      "id": "random-164",
+      "source": "```````[1]: r.md[1]: r.md ",
+      "links": []
+    },
+    {
+      "id": "random-165",
+      "source": "ñ# text]][[Note]]\n\n[[Dir/Deep#Head]]\n<http://x.md>![img](p.md)<!-- [[C]] -->```[[ <span>    # )",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-166",
+      "source": "<!-- [[C]] -->`[x](y.md)` ( ",
+      "links": []
+    },
+    {
+      "id": "random-167",
+      "source": "😀 [[1]: r.md|[c](dir/d.md#x)**\nñ*`[[Code]]`\\[\\[Esc]]]]\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-168",
+      "source": "[ref][1](- - <http://x.md>``````[x](y.md)`</span><http://x.md>",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-169",
+      "source": "texttext`[x](y.md)`~~[[Dir/Deep#Head]]```\n\n",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-170",
+      "source": "[[Note]]  ---*]> \n\n[c](dir/d.md#x)ñ[c](dir/d.md#x))",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-171",
+      "source": "> <http://x.md>```# ---]]````~~~`[x](y.md)`# ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-172",
+      "source": "[  )ñ       [c](dir/d.md#x)text [[Dir/Deep#Head]]- [ref][1]`[x](y.md)` ~~~",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-173",
+      "source": "[`[[Code]]`\n\\---text- [>  \n[[Other|alias]]text---> \\[a](b.md)\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-174",
+      "source": "[    \n<http://x.md>*",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-175",
+      "source": "\\[a](b.md)]][ref][1]*\n)1.  </span>]]~~[[Dir/Deep#Head]](",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-176",
+      "source": "text[1]: r.md> )  -    <http://x.md>",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-177",
+      "source": "[[ñ)😀",
+      "links": []
+    },
+    {
+      "id": "random-178",
+      "source": ")````</span>*",
+      "links": []
+    },
+    {
+      "id": "random-179",
+      "source": "(**)]]\n\n \n<span>[a](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-180",
+      "source": ")# ~~~[ref][1]]] ",
+      "links": []
+    },
+    {
+      "id": "random-181",
+      "source": "```[[Other|alias]]\n[c](dir/d.md#x)(~~[[* ]\nñ[[Dir/Deep#Head]]]😀[[````\\[\\[Esc]]",
+      "links": []
+    },
+    {
+      "id": "random-182",
+      "source": ")[[<http://x.md>\\*[c](dir/d.md#x)][[````> # ``[a](b.md)  ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-183",
+      "source": "</span>\n```\\~~~[[<http://x.md>![img](p.md)][[Note]]",
+      "links": []
+    },
+    {
+      "id": "random-184",
+      "source": "**\n[[[",
+      "links": []
+    },
+    {
+      "id": "random-185",
+      "source": "*)    [c](dir/d.md#x)<http://x.md>`\n<!-- [[C]] --># [c](dir/d.md#x)<span># <span>[",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-186",
+      "source": " ñ\\)> `[x](y.md)`<!-- [[C]] -->` ---[a](b.md)[a](b.md)````[[Other|alias]](<http://x.md>``[c](dir/d.md#x)ñ# ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-187",
+      "source": "\n\n [ref][1]`````[x](y.md)`)~~<!-- [[C]] -->**text<http://x.md>* |`[[Code]]`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-188",
+      "source": "[1]: r.md[ref][1](*</span>[ñ- </span>[[Dir/Deep#Head]]\\[\\[Esc]]# 1.      \\~~~ñ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-189",
+      "source": "  `\ntext\n([ref][1]😀    [``[[Note]]  [[Other|alias]]]] ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-190",
+      "source": "[[1. *- text\n[a](b.md)<span>`        ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-191",
+      "source": "- ``~~`[x](y.md)`<!-- [[C]] -->~~(<span>~~~<!-- [[C]] -->",
+      "links": []
+    },
+    {
+      "id": "random-192",
+      "source": "~~~`[[Code]]`** # ]-       ``ñ",
+      "links": []
+    },
+    {
+      "id": "random-193",
+      "source": "   **`[x](y.md)`<http://x.md>[[[a](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-194",
+      "source": "\n1. </span>\\`![img](p.md) |````#     ([c](dir/d.md#x)> ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-195",
+      "source": "~~\n(|text~~[ref][1]````> [a](b.md)]|\n\n[[Other|alias]]> * ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-196",
+      "source": "[``<http://x.md>\n[[",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-197",
+      "source": "[[Note]]*  ````[[Note]])- `[[Code]]`  `[[Code]]`\n|<span>\\[\\[Esc]] ñ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-198",
+      "source": "😀\\[a](b.md)# `[[Code]]`[ref][1] </span>> [)[a](b.md)ñ[a](b.md)text([a](b.md)```[[Code]]`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-199",
+      "source": "~~~ > (<span>---\n\\[\\[Esc]][[Dir/Deep#Head]]```[[Code]]`</span>1. [[Note]] ",
+      "links": []
+    },
+    {
+      "id": "random-200",
+      "source": "[ref][1](> <span><!-- [[C]] --># [c](dir/d.md#x)[]](]```",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-201",
+      "source": "<http://x.md>---1. `[x](y.md)`[[(",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-202",
+      "source": "`[[Code]]`[[Other|alias]] ~~~**[ ````````#     ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-203",
+      "source": "]<span>     \\)[[Note]]]])`",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-204",
+      "source": "```text|[[Note]](",
+      "links": []
+    },
+    {
+      "id": "random-205",
+      "source": "[ref][1]``[- `[x](y.md)`-     ]# \\[a](b.md)\n[[Note]]ñ`[x](y.md)`\\[a](b.md)</span>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-206",
+      "source": "     text\n# [1]: r.md``text<span>    (~~~\n[a](b.md)~~~[c](dir/d.md#x)1. ```[[Note]][[Other|alias]]",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-207",
+      "source": "[[Note]]1. ```    \\[\\[Esc]])``</span>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-208",
+      "source": "\\[\\[Esc]]`[x](y.md)`text# \n\n**\\[\\[Esc]] </span>~~~[a](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-209",
+      "source": "> \\[\\[Esc]][[Note]]\\\n😀ñ[[Other|alias]]```<span>``- ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-210",
+      "source": "  1. []- ~~~``***[ref][1]\\[\\[Esc]]# ```` ",
+      "links": []
+    },
+    {
+      "id": "random-211",
+      "source": "😀  [ref][1]]  `[[Code]]`[\n[\n\\[\\[Esc]]\n[[Dir/Deep#Head]] ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-212",
+      "source": "# [1]: r.md~~~[a](b.md)ñ[ref][1]\\[a](b.md)* 1. ~~``![img](p.md)~~~<http://x.md>[[Dir/Deep#Head]]\n[[Note]]</span>~~~",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-213",
+      "source": "`[[Code]]`> <!-- [[C]] -->]---`text\n\n\n\\[\\[Esc]]",
+      "links": []
+    },
+    {
+      "id": "random-214",
+      "source": "[[- |[a](b.md)```\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-215",
+      "source": "1. - ```]\\[\\[Esc]]\n![img](p.md)\\[a](b.md)\\[a](b.md)\\[\\[Esc]]---  ",
+      "links": []
+    },
+    {
+      "id": "random-216",
+      "source": "````[a](b.md)[[Other|alias]]]]<http://x.md>`[[Code]]`\n``😀<span>[ref][1]]\\(![img](p.md)[",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-217",
+      "source": "~~~][[Other|alias]]\n\n-     ```# \\`[x](y.md)`[1]: r.md[c](dir/d.md#x)(|",
+      "links": []
+    },
+    {
+      "id": "random-218",
+      "source": "`[[Code]]`|]]",
+      "links": []
+    },
+    {
+      "id": "random-219",
+      "source": "![img](p.md)[~~~~~~|[[Other|alias]]\\[a](b.md)1. [1]: r.md![img](p.md)~~~ ````",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-220",
+      "source": "[[Note]][1]: r.md    [a](b.md)</span>`[x](y.md)`<!-- [[C]] --><http://x.md>[c](dir/d.md#x)[ \\\\[a](b.md)\n[1]: r.md(]``~~~",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-221",
+      "source": "]]<!-- [[C]] -->![img](p.md)1. --- \n---[`[x](y.md)`",
+      "links": []
+    },
+    {
+      "id": "random-222",
+      "source": "` * )``` ]````\\[a](b.md)\nñ1. \n\n",
+      "links": []
+    },
+    {
+      "id": "random-223",
+      "source": "[1]: r.md*\\[]\\[a](b.md)````[a](b.md)<http://x.md>😀",
+      "links": []
+    },
+    {
+      "id": "random-224",
+      "source": "\\[\\[Esc]]```~~|\\[a](b.md)~~~\n\n]]---~~ ]][[Note]]```[ref][1]`    [[Note]][ref][1]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-225",
+      "source": ")[c](dir/d.md#x)```([a](b.md)`[[Code]]`1. ~~~````<!-- [[C]] -->(**    *1. [c](dir/d.md#x)1.  ````",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-226",
+      "source": "`- </span>[ref][1]text\n",
+      "links": []
+    },
+    {
+      "id": "random-227",
+      "source": "**[ref][1]  <span>`[[Code]]`(``````[[Code]]`([[Dir/Deep#Head]]``\\ (\\[\\[Esc]]**<http://x.md>````",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-228",
+      "source": "  [ref][1]---\n😀)~~~[[[[Other|alias]](",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-229",
+      "source": "---[1]: r.md---``][a](b.md)[[Dir/Deep#Head]]\n\nñ**#     ~~````[[---",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-230",
+      "source": "~~~**`````[[Code]]`\n\n    1. ñ  <span>**![img](p.md) `[[Code]]`*[ref][1]</span>1. |[ref][1]",
+      "links": []
+    },
+    {
+      "id": "random-231",
+      "source": "[[Dir/Deep#Head]]```\\#  > <!-- [[C]] -->![img](p.md)~~---\\[a](b.md)  <!-- [[C]] -->![img](p.md)*`\\[\\[Esc]]]`[a](b.md)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-232",
+      "source": "[[Dir/Deep#Head]] \n\n\n[c](dir/d.md#x)\\[\\[Esc]][[Note]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-233",
+      "source": "(**> )[[Other|alias]]]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-234",
+      "source": "![img](p.md)***> )[[-  \n",
+      "links": []
+    },
+    {
+      "id": "random-235",
+      "source": "---[1]: r.md[c](dir/d.md#x)text <!-- [[C]] -->> 😀",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-236",
+      "source": "---\\[a](b.md)````\\]]---text\n[[Dir/Deep#Head]]]]```1. \n- **(   \\[a](b.md)    ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-237",
+      "source": "``😀***<http://x.md>[ref][1][a](b.md)\n\n```",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-238",
+      "source": "\\(    ```\n[[Other|alias]]```",
+      "links": []
+    },
+    {
+      "id": "random-239",
+      "source": "</span>[[Other|alias]](``",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-240",
+      "source": "``- ñ[ref][1]\n[ref][1] ````ñ[a](b.md)</span>",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-241",
+      "source": "\\[a](b.md)1. 1. ~~~",
+      "links": []
+    },
+    {
+      "id": "random-242",
+      "source": "[c](dir/d.md#x)[\n\n)> > ~~~|ñ~~~<!-- [[C]] -->",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-243",
+      "source": "([😀[ref][1](---```[[c](dir/d.md#x)``1. \\[a](b.md)    [[Dir/Deep#Head]] ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-244",
+      "source": "text([ref][1][[Dir/Deep#Head]]<!-- [[C]] -->😀)  [1]: r.md[  [ref][1]\n<span>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-245",
+      "source": "![img](p.md)~~[[Dir/Deep#Head]]<!-- [[C]] -->[[Note]]1. ``)\n\n<!-- [[C]] --><span>( > ![img](p.md)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-246",
+      "source": "  ---[[Note]]# <span>```|)*\n\n~~~]]\n\n(~~~</span>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-247",
+      "source": "~~[ref][1][c](dir/d.md#x)[a](b.md)\\[\\<span>\\\\[c](dir/d.md#x)~~ [c](dir/d.md#x)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-248",
+      "source": "<!-- [[C]] --> [[Note]]\nñ[1]: r.md</span>`[[Code]]`\\[a](b.md)[a](b.md)<span>",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-249",
+      "source": "![img](p.md)[[`**|)😀]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "`**"
+        }
+      ]
+    },
+    {
+      "id": "random-250",
+      "source": " [  > 😀😀`[[Code]]``\n\n[c](dir/d.md#x)````\n>  ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-251",
+      "source": " [ref][1]</span>**[1]: r.md ",
+      "links": []
+    },
+    {
+      "id": "random-252",
+      "source": "1. # [ref][1]  *",
+      "links": []
+    },
+    {
+      "id": "random-253",
+      "source": "ñ\\\\[a](b.md)````[[Dir/Deep#Head]]]]ñ```~~`[x](y.md)` \n]]`[x](y.md)`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-254",
+      "source": "\\# <!-- [[C]] -->1. <!-- [[C]] --> [ref][1] \\[a](b.md)> *",
+      "links": []
+    },
+    {
+      "id": "random-255",
+      "source": "\\[a](b.md)[[Dir/Deep#Head]] ~~[1]: r.md[ref][1]---1. ]> [c](dir/d.md#x)```</span>\n- ([1]: r.md~~`![img](p.md)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-256",
+      "source": "````\n\n\\[\\[Esc]]````</span>[a](b.md)",
+      "links": []
+    },
+    {
+      "id": "random-257",
+      "source": "` 😀",
+      "links": []
+    },
+    {
+      "id": "random-258",
+      "source": "[1]: r.md![img](p.md)[c](dir/d.md#x)---\\[a](b.md)\\**- - ([c](dir/d.md#x)<!-- [[C]] -->![img](p.md)``- <!-- [[C]] -->\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-259",
+      "source": "> > `",
+      "links": []
+    },
+    {
+      "id": "random-260",
+      "source": "[[Note]]1. ```[# ñ1.   \\*[)<http://x.md>[a](b.md)~~[1]: r.md",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-261",
+      "source": "> ```\\*---[[Note]]ñ(|\\[\\[Esc]]\n\n]",
+      "links": []
+    },
+    {
+      "id": "random-262",
+      "source": "[ref][1]`]]<!-- [[C]] -->> ",
+      "links": []
+    },
+    {
+      "id": "random-263",
+      "source": "]]text** ]ñ- ]])[[Dir/Deep#Head]]\n\ntext 😀[ref][1]</span>\n1. ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-264",
+      "source": "[[[[[[1]: r.md😀***]]\n`````[x](y.md)`\n``**\n~~",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        }
+      ]
+    },
+    {
+      "id": "random-265",
+      "source": "`[[Code]]`````~~[[Other|alias]]\n[[~~[-  <!-- [[C]] -->``",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-266",
+      "source": "</span>\\> ````[[Dir/Deep#Head]]`[x](y.md)` ![img](p.md) \\[\\[Esc]]    [\\**`[[Code]]`😀|[[Other|alias]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-267",
+      "source": "~~~![img](p.md)> >  [[Note]][[Other|alias]]",
+      "links": []
+    },
+    {
+      "id": "random-268",
+      "source": "`````[[Code]]``[1. \\[\\[Esc]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-269",
+      "source": "``****[a](b.md)*text<http://x.md><span>",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-270",
+      "source": "> ![img](p.md)\\[\\[Esc]]<http://x.md><span> [😀[[Dir/Deep#Head]]`[x](y.md)`<span>]][[Note]]- ``)[[Other|alias]]",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-271",
+      "source": "**<span>---[[![img](p.md)    \n",
+      "links": []
+    },
+    {
+      "id": "random-272",
+      "source": "\n\\[a](b.md)```[[```1. <!-- [[C]] -->**[[[\n\\[\\[Esc]]\\[a](b.md)~~~`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Esc"
+        }
+      ]
+    },
+    {
+      "id": "random-273",
+      "source": " ![img](p.md)[ref][1]",
+      "links": []
+    },
+    {
+      "id": "random-274",
+      "source": "~~~[c](dir/d.md#x)😀([a](b.md) text[[ <span>[[Other|alias]]`[[Code]]`ñ]][[Dir/Deep#Head]] ]`[x](y.md)`</span>\n\n",
+      "links": []
+    },
+    {
+      "id": "random-275",
+      "source": "`[[Note]]]<!-- [[C]] --><span>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-276",
+      "source": "ñ[# [ref][1][[Other|alias]]   ````1.   ```",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-277",
+      "source": "`)[1]: r.md`[[Code]]`~~)1. ---[ref][1] ]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-278",
+      "source": " `\\[a](b.md)`[[Code]]`ñ</span># ñ|````texttext`\n[a](b.md)]]````",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-279",
+      "source": "[ref][1][[Other|alias]][[Other|alias]]``# [[ñ- ```[ref][1] ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-280",
+      "source": "[a](b.md)> \\ ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-281",
+      "source": "---text~~---",
+      "links": []
+    },
+    {
+      "id": "random-282",
+      "source": "\\[[Dir/Deep#Head]])\\[a](b.md)1. ```]]<!-- [[C]] -->    ~~~ñ [[Dir/Deep#Head]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-283",
+      "source": "<span>]][[Dir/Deep#Head]])*[1]: r.md<http://x.md>[[Note]]~~\n[1]: r.md- ][c](dir/d.md#x)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-284",
+      "source": "[ref][1]![img](p.md) text``\n",
+      "links": []
+    },
+    {
+      "id": "random-285",
+      "source": "*\n\n`",
+      "links": []
+    },
+    {
+      "id": "random-286",
+      "source": "# </span> 😀([[Note]]<!-- [[C]] --> ~~~(\n[[![img](p.md)\ntext((",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-287",
+      "source": "`[x](y.md)`\n> text [[Dir/Deep#Head]]\\[\\[Esc]]``\\(<span>`[[Code]]` ---]`[[Code]]`</span>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-288",
+      "source": "[a](b.md)[1]: r.md[1]: r.md![img](p.md)```` `",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-289",
+      "source": "<!-- [[C]] -->[a](b.md)[[[Note]]<http://x.md>    ] [[Note]](````<!-- [[C]] --> text- \n<http://x.md>     ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-290",
+      "source": "😀\n~~![img](p.md)~~~]]</span>1. ```> [c](dir/d.md#x)<http://x.md>      </span>[1]: r.md</span><span><span>",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-291",
+      "source": "\n\n]]text[ref][1][c](dir/d.md#x)<span>\\[\\[Esc]]<span>**    \n\n</span>> \\[a](b.md)|\\[\\[Esc]]---[c](dir/d.md#x)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-292",
+      "source": "[c](dir/d.md#x)[[Other|alias]]<!-- [[C]] -->````(\n~~~[[Dir/Deep#Head]](---\n\n[[Note]]`\n\\    > >     ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-293",
+      "source": "`[[Code]]`[[Dir/Deep#Head]]\n\\[a](b.md)# \\\\[\\[Esc]]`[[Code]]`]]~~```> ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-294",
+      "source": "`ñ(**\\[a](b.md)~~```[[Dir/Deep#Head]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-295",
+      "source": "[c](dir/d.md#x)[]]\\[a](b.md)# )[[Note]][[Other|alias]]\\[a](b.md) \\~~~",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-296",
+      "source": "\n    <span>",
+      "links": []
+    },
+    {
+      "id": "random-297",
+      "source": "```[[Code]]` [[Dir/Deep#Head]]ñ [1]: r.md",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-298",
+      "source": "*<http://x.md>`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-299",
+      "source": "````\\[a](b.md)``[[Dir/Deep#Head]]  [1]: r.md[[`[[Code]]`[[Dir/Deep#Head]]![img](p.md)*(---[``",
+      "links": []
+    },
+    {
+      "id": "random-300",
+      "source": "]    1. 1.   ---\n- - \n\n `[x](y.md)`]]````   \\[a](b.md)- ",
+      "links": []
+    },
+    {
+      "id": "random-301",
+      "source": "*([[Dir/Deep#Head]]*````  ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-302",
+      "source": "[[</span>`[[Code]]`\n|[[Note]][[Other|alias]]<span>`\\[a](b.md)  ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-303",
+      "source": "---(> #  [a](b.md)<http://x.md>---  # \n[]]` ``\\[a](b.md)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-304",
+      "source": "``\n(---# ~~~\n\n~~`[[Code]]`*[ref][1]``",
+      "links": []
+    },
+    {
+      "id": "random-305",
+      "source": "  \n`[x](y.md)`[[Note]]\n\n<http://x.md>[a](b.md)<span>```\\~~",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-306",
+      "source": "  [[![img](p.md)*`\\<span>[[Dir/Deep#Head]]~~~1. \n\n\n\\**",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-307",
+      "source": "- * \n> `[[Code]]`[[Other|alias]]> ]\ntext````    ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-308",
+      "source": "[[Other|alias]][c](dir/d.md#x)[a](b.md)- [[Other|alias]][\n😀\\[a](b.md)`[[Code]]`(~~~[c](dir/d.md#x)`[[Code]]` \\[\\[Esc]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-309",
+      "source": "~~\\[\\[Esc]] <http://x.md> [[Other|alias]]\n~~  |",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-310",
+      "source": "---|<!-- [[C]] -->`[[Code]]`",
+      "links": []
+    },
+    {
+      "id": "random-311",
+      "source": "\n\n <http://x.md><span>[[Note]] [a](b.md)~~~> ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-312",
+      "source": "[[[a](b.md)[c](dir/d.md#x)  ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-313",
+      "source": "ñ---`[[Code]]`[[Other|alias]][ref][1]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-314",
+      "source": "1. `[[Code]]`> ( ```ñ[a](b.md)<!-- [[C]] -->~~~~~1. ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-315",
+      "source": " [c](dir/d.md#x)> [ref][1]````# [[Other|alias]]````\\\n\n[c](dir/d.md#x)ñ```````[",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-316",
+      "source": "[[Note]]ñ[[````**~~ñ# [a](b.md)[a](b.md)]]`[x](y.md)`[`[x](y.md)`# # ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-317",
+      "source": "]````    - [[Dir/Deep#Head]]][[Note]]([1]: r.md    [c](dir/d.md#x)```\n`[x](y.md)`**`",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-318",
+      "source": "😀\n\n[ref][1]|(**~~ <span>---",
+      "links": []
+    },
+    {
+      "id": "random-319",
+      "source": "    ````> ![img](p.md)---~~]1. ~~",
+      "links": []
+    },
+    {
+      "id": "random-320",
+      "source": "  >   😀``[x](y.md)`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        }
+      ]
+    },
+    {
+      "id": "random-321",
+      "source": "text````*",
+      "links": []
+    },
+    {
+      "id": "random-322",
+      "source": "[[Dir/Deep#Head]] ~~~````~~~\n <http://x.md><http://x.md>[[\n- [[Dir/Deep#Head]]  ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-323",
+      "source": "**[[Other|alias]]1.  \n\n*<!-- [[C]] --># |",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-324",
+      "source": "\\[a](b.md)|\n---",
+      "links": []
+    },
+    {
+      "id": "random-325",
+      "source": "---**\\[\\[Esc]][[</span>[a](b.md)# [ref][1]))```[a](b.md) > |[[[[Other|alias]]~~",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-326",
+      "source": "[c](dir/d.md#x)[1]: r.md[1]: r.mdtext",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-327",
+      "source": "*[c](dir/d.md#x)`  <http://x.md>>  - `]]]]\n\n>  ~~>     ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-328",
+      "source": "  ))<http://x.md>\n> > *     1.    `[x](y.md)` ]",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-329",
+      "source": "(![img](p.md)[1]: r.md[1]: r.md[ref][1]> ",
+      "links": []
+    },
+    {
+      "id": "random-330",
+      "source": "ñ    😀![img](p.md)]text`[[Code]]`<!-- [[C]] -->text]]---**",
+      "links": []
+    },
+    {
+      "id": "random-331",
+      "source": " ~~~😀ñ[c](dir/d.md#x)  ~~~<http://x.md>  ",
+      "links": []
+    },
+    {
+      "id": "random-332",
+      "source": "`[[Code]]` 😀\n\n[c](dir/d.md#x))[[Note]]  ]<!-- [[C]] -->``````[x](y.md)`~~~# ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        }
+      ]
+    },
+    {
+      "id": "random-333",
+      "source": "`[x](y.md)`]][c](dir/d.md#x)text<http://x.md>`[[Code]]`~~~[[Dir/Deep#Head]]\n\\[a](b.md)😀]]--- text**(",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-334",
+      "source": "(]\\[\\[Esc]]``",
+      "links": []
+    },
+    {
+      "id": "random-335",
+      "source": "\n\n\n<http://x.md> 1. ([ref][1]([ref][1]\n\n> [[Dir/Deep#Head]]---`<!-- [[C]] --><span>> > ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-336",
+      "source": "````[\\[a](b.md)[[Other|alias]]\\[a](b.md)[[Note]]~~\n[[Note]] ",
+      "links": []
+    },
+    {
+      "id": "random-337",
+      "source": "``<!-- [[C]] -->\\[\\[Esc]] **```<!-- [[C]] -->]][a](b.md)[ref][1]<http://x.md><http://x.md>😀😀    ``[c](dir/d.md#x)[[[Note]]😀",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-338",
+      "source": "````|[[Other|alias]] 1. ",
+      "links": []
+    },
+    {
+      "id": "random-339",
+      "source": "</span>][1]: r.md   [*1. `|---[a](b.md)\n",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-340",
+      "source": "text\n`[[Code]]`> ---\\[\\[Esc]]\\[\\[Esc]]<http://x.md>\n[![img](p.md)---",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-341",
+      "source": "textñ\ntext<http://x.md>`[[Code]]``[1]: r.md`[[Code]]`\\[\\[Esc]] ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-342",
+      "source": "\\[\\[Esc]]😀\\[\\[Esc]] <span>[[  ñ[c](dir/d.md#x)[ref][1]</span>~~![img](p.md)\\[\\[Esc]][[Note]]\\[a](b.md)> ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-343",
+      "source": " > ~~~text\n[ref][1]\\\n<!-- [[C]] -->\n\n***```![img](p.md)-  ",
+      "links": []
+    },
+    {
+      "id": "random-344",
+      "source": "]] ```<span>[[*[[Other|alias]]ñ- <!-- [[C]] -->text|  😀  \n\n> ñ*</span>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-345",
+      "source": "# **[a](b.md)---]]~~~    ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-346",
+      "source": "[c](dir/d.md#x)\n[",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-347",
+      "source": "[😀\\[[Dir/Deep#Head]]\n``|(ñ",
+      "links": []
+    },
+    {
+      "id": "random-348",
+      "source": "\n\n]]\\",
+      "links": []
+    },
+    {
+      "id": "random-349",
+      "source": "  # 😀\n`\\[a](b.md)``",
+      "links": []
+    },
+    {
+      "id": "random-350",
+      "source": "😀text- 1. ]\\",
+      "links": []
+    },
+    {
+      "id": "random-351",
+      "source": "``---[a](b.md)```    [a](b.md)]# ]][[Dir/Deep#Head]]``` ``*\n\n",
+      "links": []
+    },
+    {
+      "id": "random-352",
+      "source": "# ````)(# - [[Dir/Deep#Head]]---`[x](y.md)`> ñ```````text~~~```[[Code]]`[1]: r.md",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-353",
+      "source": "[[---\n(([a](b.md)- 😀---~~~*text \\[\\[Esc]]````",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-354",
+      "source": "~~---  ]][c](dir/d.md#x)\n\n<http://x.md>1. 1. ñ> - ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-355",
+      "source": " [1]: r.md<http://x.md>  `]]😀`` [1]: r.md\n[[Other|alias]]*    ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-356",
+      "source": "[1]: r.md[1]: r.md)]![img](p.md)😀- </span>ñ `[x](y.md)`\\[\\[Esc]]\\[\\[Esc]][[Note]]<span>``~~~",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-357",
+      "source": "[[Note]]````````    > ``[[Code]]` |",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Code"
+        }
+      ]
+    },
+    {
+      "id": "random-358",
+      "source": "text(text    <!-- [[C]] -->*1. <!-- [[C]] --><span>ñ[[Other|alias]]text",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-359",
+      "source": "[[Other|alias]]   ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-360",
+      "source": "*`[[Code]]`  \n[[Other|alias]]]1. `[[Code]]`[</span>|> \n````[ref][1]````[[",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-361",
+      "source": "  **`[x](y.md)`- ``~~~\\[\\[Esc]]</span>( 1. \\[a](b.md)[[Note]]`[[Code]]`",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-362",
+      "source": "<http://x.md>[---\\*<!-- [[C]] --><span>",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-363",
+      "source": "\n\n<!-- [[C]] --><http://x.md> \n\nñ~~",
+      "links": []
+    },
+    {
+      "id": "random-364",
+      "source": "# <span>> [1]: r.md[[Other|alias]]`[[Code]]`[[Dir/Deep#Head]]1.     [c](dir/d.md#x)~~~ ñ``````[`[[Code]]`<span>",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-365",
+      "source": "**````[[Dir/Deep#Head]][[Dir/Deep#Head]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-366",
+      "source": "    \n</span>\n~~~*[[😀`` \n[a](b.md)\n[ref][1]",
+      "links": []
+    },
+    {
+      "id": "random-367",
+      "source": "1. ]|<span>[a](b.md)[[(\\[a](b.md)`[[Code]]`[[Other|alias]]`[x](y.md)`|😀",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-368",
+      "source": "`[x](y.md)`]]-  ``![img](p.md)[[\n",
+      "links": []
+    },
+    {
+      "id": "random-369",
+      "source": "]# ![img](p.md)\\[\\[Esc]]``[ref][1]\n~~~[[>     \n[1]: r.md[a](b.md)```\\[a](b.md)",
+      "links": []
+    },
+    {
+      "id": "random-370",
+      "source": "[[Other|alias]]]---``- \\[\\[Esc]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-371",
+      "source": "]`~~`[[Code]]`1. \\[\\[Esc]]- \n😀[a](b.md)[[Note]]</span>[[Note]]>  )   1. ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-372",
+      "source": "    ~~`[[Code]]`[1]: r.md`# ![img](p.md)](\\`text# ",
+      "links": []
+    },
+    {
+      "id": "random-373",
+      "source": "))```\\",
+      "links": []
+    },
+    {
+      "id": "random-374",
+      "source": "[ref][1] [[Note]][[a](b.md)<!-- [[C]] -->*- ]😀---",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-375",
+      "source": "[a](b.md)text\n\n[ `[x](y.md)`````\\[a](b.md)]\n[c](dir/d.md#x)````(",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-376",
+      "source": "`[x](y.md)`) # [[Note]]~~][c](dir/d.md#x)  [[Note]]    - ñ~~~# ``` \\[a](b.md)(> ",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Note"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Note"
+        }
+      ]
+    },
+    {
+      "id": "random-377",
+      "source": "`)😀\n# (</span>  \\[\\[Esc]]- ][a](b.md)# \n\n- ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    },
+    {
+      "id": "random-378",
+      "source": "[`[x](y.md)`  - ",
+      "links": []
+    },
+    {
+      "id": "random-379",
+      "source": "\\[\\[Esc]]\\\n[[Dir/Deep#Head]]1. > [c](dir/d.md#x)[[c](dir/d.md#x)[]]---<!-- [[C]] -->[[    1. ``[c](dir/d.md#x)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-380",
+      "source": "</span>[[Dir/Deep#Head]] [1]: r.md",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-381",
+      "source": "1. \\[\\[Esc]]`[[![img](p.md)😀[[]]`[x](y.md)`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "y.md"
+        }
+      ]
+    },
+    {
+      "id": "random-382",
+      "source": "--- \n\n<span>[ref][1]",
+      "links": []
+    },
+    {
+      "id": "random-383",
+      "source": "*- )\\````[[Other|alias]]  `[[Code]]`ñ\n</span># [[Other|alias]]*1. [[Other|alias]][",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-384",
+      "source": "1. ñ\\#  ([[Dir/Deep#Head]]```\\  [*]😀",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-385",
+      "source": "**[[- [[Dir/Deep#Head]]",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-386",
+      "source": "```[a](b.md)\n- >  <http://x.md>",
+      "links": []
+    },
+    {
+      "id": "random-387",
+      "source": "> )<http://x.md>[[Other|alias]]][[Other|alias]]- 1. [[Other|alias]]<http://x.md>    ) \n|",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        },
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-388",
+      "source": "````😀[a](b.md)    \\*][a](b.md)[ref][1][1]: r.md```` ]</span>\\1. <http://x.md>[c](dir/d.md#x)```",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-389",
+      "source": "`~~~[[Other|alias]])",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-390",
+      "source": "1.  [``</span>) \n))<http://x.md>",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        }
+      ]
+    },
+    {
+      "id": "random-391",
+      "source": "````[[Code]]```)[1]: r.md~~~\\[a](b.md)[[Other|alias]]<span>(~~![img](p.md)",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Code"
+        },
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-392",
+      "source": "\n`</span>~~~ text`````[[Code]]`\ntext]]<span>  \\[a](b.md)`",
+      "links": []
+    },
+    {
+      "id": "random-393",
+      "source": "[ref][1]\n````😀(\\[\\[Esc]]\\[\\[Esc]]😀",
+      "links": []
+    },
+    {
+      "id": "random-394",
+      "source": "\n`[[Code]]`\n(|",
+      "links": []
+    },
+    {
+      "id": "random-395",
+      "source": "😀[1]: r.md<http://x.md>[c](dir/d.md#x)[[Dir/Deep#Head]]``` [[*    ``> ~~`",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "http://x.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        },
+        {
+          "kind": "wiki",
+          "target": "Dir/Deep"
+        }
+      ]
+    },
+    {
+      "id": "random-396",
+      "source": "\n\n\n[[<!-- [[C]] -->`[x](y.md)`![img](p.md)text\n[[[[Other|alias]]\n\n",
+      "links": [
+        {
+          "kind": "wiki",
+          "target": "Other"
+        }
+      ]
+    },
+    {
+      "id": "random-397",
+      "source": "](ñ  \\[a](b.md)---(\n-  ``*     > \\😀<!-- [[C]] -->[ref][1]",
+      "links": []
+    },
+    {
+      "id": "random-398",
+      "source": "[a](b.md)```\n`[c](dir/d.md#x)    \\[\\[Esc]]  `~~[c](dir/d.md#x)",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        },
+        {
+          "kind": "markdown",
+          "target": "dir/d.md#x"
+        }
+      ]
+    },
+    {
+      "id": "random-399",
+      "source": "1. [a](b.md)\n)\n\n```[[[Other|alias]]*---[[Note]]\n\n\n[ref][1]# ",
+      "links": [
+        {
+          "kind": "markdown",
+          "target": "b.md"
+        }
+      ]
+    }
+  ]
+}
