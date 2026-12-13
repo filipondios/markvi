@@ -9,7 +9,8 @@ import {
   normalizeNewPath,
   viewUrl,
 } from "./shared/paths.ts";
-import { createWikiIndex, headingSlug, joinRelative, type WikiIndex } from "./shared/wiki.ts";
+import { createLinkCache, type ResolveFn } from "./linkcache.ts";
+import { headingSlug, joinRelative } from "./shared/wiki.ts";
 import { wikilinkExtension } from "./wikilink.ts";
 import {
   annotateTokenLines,
@@ -56,7 +57,12 @@ if (renderer) {
 
 marked.use({ extensions: [wikilinkExtension] });
 
-let wikiIndex: WikiIndex | null = null;
+// Where a [[wiki]] link points to is decided by the server; `setLinkResolver` gives
+// the way to ask it (it is not imported here so this module stays free of the network).
+let askServer: ResolveFn | null = null;
+const links = createLinkCache((from, targets) =>
+  askServer ? askServer(from, targets) : Promise.reject(new Error("No link resolver.")),
+);
 
 // --- Sanitization policy ------------------------------------------------------
 // The HTML of a foreign `.md` must not be able to change the application's appearance
@@ -83,9 +89,13 @@ const SANITIZE_CONFIG = {
   FORBID_TAGS,
 };
 
-/** List of `.md` files against which the [[wiki]] links are resolved. */
-export function setWikiFiles(files: readonly string[]) {
-  wikiIndex = createWikiIndex(files);
+export function setLinkResolver(resolve: ResolveFn) {
+  askServer = resolve;
+}
+
+/** The set of files changed: the answers already received may not be true anymore. */
+export function invalidateWikiLinks() {
+  links.invalidate();
 }
 
 // Render extras (config.toml → app.ts). Since marked extensions cannot be
@@ -154,7 +164,7 @@ export function renderMarkdown(
   const content = template.content;
   if (!extras.remoteimages) blockRemoteResources(content, path);
   rewriteUrls(content, path);
-  refreshWikiLinks(content, path);
+  void refreshWikiLinks(content, path);
   markTaskItems(content, options.interactive === true);
   addHeadingIds(content);
   if (extras.alerts) markAlerts(content);
@@ -295,37 +305,54 @@ function newWikiPath(target: string, from: string) {
   return joined ? normalizeNewPath(joined) : null;
 }
 
-/**
- * Resolves the [[wiki]] links in `root`: they point to their file, or are marked as
- * broken and offer to create it. It can be repeated on the same DOM (the file list
- * changed) without re-rendering. With no list yet, they are left without a target.
- */
-export function refreshWikiLinks(root: ParentNode, path: string) {
-  for (const link of root.querySelectorAll<HTMLAnchorElement>("a.wikilink")) {
-    link.classList.remove("missing");
-    link.removeAttribute("href");
-    link.removeAttribute("title");
-    delete link.dataset.wikiCreate;
-    if (!wikiIndex) continue;
+const wikiTarget = (link: HTMLAnchorElement) => link.dataset.wikiTarget ?? "";
 
-    const target = link.dataset.wikiTarget ?? "";
+/** Paints a [[wiki]] link: it points to its file, or is marked as broken and offers to create it. */
+function paintWikiLink(link: HTMLAnchorElement, from: string, resolved: string | null) {
+  link.classList.remove("missing");
+  link.removeAttribute("href");
+  link.removeAttribute("title");
+  delete link.dataset.wikiCreate;
+
+  if (resolved) {
     const heading = link.dataset.wikiHeading ?? "";
     const hash = heading ? `#${encodeURIComponent(headingSlug(heading))}` : "";
-    const resolved = wikiIndex.resolve(target, path);
-
-    if (resolved) {
-      link.href = viewUrl(resolved) + hash;
-      link.title = resolved;
-      continue;
-    }
-
-    link.classList.add("missing");
-    const create = newWikiPath(target, path);
-    if (!create) continue;
-    link.href = viewUrl(create);
-    link.dataset.wikiCreate = create;
-    link.title = `Create ${create}`;
+    link.href = viewUrl(resolved) + hash;
+    link.title = resolved;
+    return;
   }
+
+  link.classList.add("missing");
+  const create = newWikiPath(wikiTarget(link), from);
+  if (!create) return;
+  link.href = viewUrl(create);
+  link.dataset.wikiCreate = create;
+  link.title = `Create ${create}`;
+}
+
+/**
+ * Paints the [[wiki]] links in `root`. What was already answered is painted at once;
+ * the rest is asked to the server in a single request. It can be repeated on the same
+ * DOM (the file list changed) without re-rendering. If the server does not answer, the
+ * links stay as they were until the next repaint.
+ */
+export async function refreshWikiLinks(root: ParentNode, path: string): Promise<void> {
+  const pending: HTMLAnchorElement[] = [];
+  for (const link of root.querySelectorAll<HTMLAnchorElement>("a.wikilink")) {
+    const known = links.get(path, wikiTarget(link));
+    if (known === undefined) pending.push(link);
+    else paintWikiLink(link, path, known);
+  }
+  if (pending.length === 0) return;
+
+  try {
+    const current = await links.load(path, pending.map(wikiTarget));
+    // The files changed while waiting: those answers were discarded, ask again.
+    if (!current) return refreshWikiLinks(root, path);
+  } catch {
+    return;
+  }
+  for (const link of pending) paintWikiLink(link, path, links.get(path, wikiTarget(link)) ?? null);
 }
 
 function markTaskItems(content: DocumentFragment, interactive: boolean) {

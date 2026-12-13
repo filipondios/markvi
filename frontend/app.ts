@@ -15,7 +15,14 @@ import { parseExCommand, type FileCommand, type FileCommandName } from "./excomm
 import { createBacklinks } from "./backlinks.ts";
 import { createFinder } from "./finder.ts";
 import { fuzzySearch } from "./fuzzy.ts";
-import { api, ApiError, getBacklinks, getTree, searchMarkdown } from "./api.ts";
+import {
+  api,
+  ApiError,
+  getBacklinks,
+  getTree,
+  resolveWikiTargets,
+  searchMarkdown,
+} from "./api.ts";
 import { applyAppearance, isDark, keyLabel, loadClientConfig } from "./config.ts";
 import { createGrep } from "./grep.ts";
 import { createDocs } from "./index/model.ts";
@@ -57,7 +64,8 @@ import {
   refreshWikiLinks,
   renderMarkdown,
   setRenderOptions,
-  setWikiFiles,
+  invalidateWikiLinks,
+  setLinkResolver,
 } from "./render.ts";
 import { createReadingCursor } from "./readingcursor.ts";
 import { buildTextMap, matchOffsets, rangeFor } from "./search.ts";
@@ -886,6 +894,8 @@ async function listFiles() {
 
 // --- [[wiki]] links ---------------------------------------------------------
 
+setLinkResolver(resolveWikiTargets);
+
 // Known files, against which [[wiki]] links are resolved. `null`
 // until the first read of the tree.
 let wikiFiles: Set<string> | null = null;
@@ -898,7 +908,7 @@ function rememberFiles(files: readonly string[]) {
     wikiFiles !== null && wikiFiles.size === files.length && files.every((f) => wikiFiles!.has(f));
   if (unchanged) return;
   wikiFiles = new Set(files);
-  setWikiFiles(files);
+  invalidateWikiLinks();
   if (!first) repaintWikiLinks();
 }
 
@@ -913,7 +923,7 @@ async function refreshWikiFiles() {
 /** Resolves the view's links again without repainting it (preserves scroll and search). */
 function repaintWikiLinks() {
   if (!active || editor || !editable || active.error) return;
-  refreshWikiLinks(content, active.path);
+  void refreshWikiLinks(content, active.path);
 }
 
 /** Creating or deleting a file changes where links point (or whether they break). */
