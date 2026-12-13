@@ -1,4 +1,6 @@
 //! The binary starts even if an environment variable is not UTF-8.
+mod common;
+
 #[cfg(unix)]
 #[test]
 fn starts_with_non_utf8_environment_variable() {
@@ -8,17 +10,11 @@ fn starts_with_non_utf8_environment_variable() {
         os::unix::ffi::OsStrExt,
         process::{Command, Stdio},
     };
-    let root = std::env::temp_dir().join(format!("markvi-env-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    std::fs::create_dir_all(&root).unwrap();
-    let port = {
-        let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        socket.local_addr().unwrap().port()
-    };
+    let root = common::Temp::new();
     let mut child = Command::new(env!("CARGO_BIN_EXE_markvi"))
-        .arg(&root)
+        .arg(root.path())
         .arg("--port")
-        .arg(port.to_string())
+        .arg(common::free_port().to_string())
         .env("BAD", OsStr::from_bytes(b"\xff\xfe"))
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -30,7 +26,6 @@ fn starts_with_non_utf8_environment_variable() {
         .unwrap();
     let _ = child.kill();
     let status = child.wait().unwrap();
-    let _ = std::fs::remove_dir_all(&root);
     assert!(
         first.starts_with("markvi serving"),
         "unexpected output: {first:?} ({status})"

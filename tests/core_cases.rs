@@ -18,9 +18,6 @@ fn run(name: &str, args: &[Value]) -> Value {
             let (dir, file) = pure::split_path(&path);
             json!({ "dir": dir, "name": file })
         }
-        "viewUrl" => json!(pure::view_url(&string(args, 0))),
-        "fileUrl" => json!(pure::file_url(&string(args, 0))),
-        "encodeURIComponent" => json!(pure::encode_uri_component(&string(args, 0))),
         "defaultConfig" => serde_json::to_value(pure::default_config()).unwrap(),
         "parseWikiLink" => serde_json::to_value(pure::parse_wiki_link(&string(args, 0))).unwrap(),
         "wikiLinks" => {

@@ -1,38 +1,12 @@
 //! The watcher must not watch ignored directories, but it must watch new normal ones.
+mod common;
+
+use common::Temp;
 use markvi_server::watch::{DiskEvent, DiskEventKind, FileWatcher};
 use std::{
     fs,
-    path::PathBuf,
-    sync::atomic::{AtomicUsize, Ordering},
     time::Duration,
 };
-
-static COUNTER: AtomicUsize = AtomicUsize::new(0);
-
-struct Temp(PathBuf);
-
-impl Temp {
-    fn new() -> Self {
-        let path = std::env::temp_dir().join(format!(
-            "markvi-inotify-{}-{}",
-            std::process::id(),
-            COUNTER.fetch_add(1, Ordering::Relaxed)
-        ));
-        let _ = fs::remove_dir_all(&path);
-        fs::create_dir_all(&path).unwrap();
-        Self(path)
-    }
-
-    fn path(&self) -> &std::path::Path {
-        &self.0
-    }
-}
-
-impl Drop for Temp {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
 
 /// Total number of inotify watches in this process (0 outside Linux).
 fn inotify_watches() -> usize {

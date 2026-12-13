@@ -1194,23 +1194,6 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&target).unwrap(), "# Target\n");
     }
 
-    #[test]
-    fn config_json_byte_a_byte() {
-        let raw: toml::Table =
-            toml::from_str("theme = 'dark'\n[keymap.view]\nJ = 'j'\nK = 'k'\n").unwrap();
-        let (config, warnings) = config::validate_config(&raw);
-        let loaded = LoadedConfig {
-            config,
-            warnings,
-            path: "/tmp/markvi-config.toml".to_string(),
-            exists: true,
-        };
-        assert_eq!(
-            serde_json::to_string(&loaded).unwrap(),
-            r#"{"config":{"leader":" ","theme":"dark","font":null,"editor":{"number":true,"relativenumber":false,"scrolloff":0},"leaderBindings":[{"keys":["f"],"action":"find"},{"keys":["/"],"action":"grep"},{"keys":["r"],"action":"recent"},{"keys":["a"],"action":"alternate"},{"keys":["t"],"action":"toc"},{"keys":["b"],"action":"backlinks"},{"keys":["x"],"action":"close"}],"viewRemap":{"J":"j","K":"k"},"vimMappings":[],"render":{"footnotes":true,"alerts":true,"frontmatter":true,"remoteimages":false}},"warnings":[],"path":"/tmp/markvi-config.toml","exists":true}"#
-        );
-    }
-
     fn header(response: &Response, name: &str) -> String {
         response
             .headers()

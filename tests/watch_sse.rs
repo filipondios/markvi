@@ -1,4 +1,7 @@
 //! Watcher and SSE: real events, heartbeat, reconnection, cancellation and signals.
+mod common;
+
+use common::Temp;
 use axum::{extract::State, response::sse::Sse, routing::get, Router};
 use markvi_server::watch::{self, DiskEvent, DiskEventKind, FileWatcher, SseHub};
 use std::{
@@ -6,40 +9,8 @@ use std::{
     net::TcpStream,
     path::PathBuf,
     process::{Command, Stdio},
-    sync::atomic::{AtomicUsize, Ordering},
     time::{Duration, Instant},
 };
-
-static COUNTER: AtomicUsize = AtomicUsize::new(0);
-
-struct Temp(PathBuf);
-
-impl Temp {
-    fn new() -> Self {
-        let path = std::env::temp_dir().join(format!(
-            "markvi-watch-{}-{}",
-            std::process::id(),
-            COUNTER.fetch_add(1, Ordering::Relaxed)
-        ));
-        let _ = std::fs::remove_dir_all(&path);
-        std::fs::create_dir_all(&path).unwrap();
-        Self(path)
-    }
-
-    fn path(&self) -> &std::path::Path {
-        &self.0
-    }
-
-    fn write(&self, name: &str, body: &str) {
-        std::fs::write(self.0.join(name), body).unwrap();
-    }
-}
-
-impl Drop for Temp {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 
 fn event(path: &str, kind: DiskEventKind) -> DiskEvent {
     DiskEvent {

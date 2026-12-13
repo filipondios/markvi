@@ -95,22 +95,6 @@ pub fn is_safe_path(path: &str) -> bool {
         .all(|s| !s.is_empty() && s != ".." && !s.starts_with('.'))
 }
 
-/// Equivalent to `encodeURIComponent`: leaves A-Z a-z 0-9 - _ . ! ~ * ' ( ).
-pub fn encode_uri_component(value: &str) -> String {
-    let mut out = String::new();
-    for byte in value.as_bytes() {
-        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(byte) {
-            out.push(*byte as char);
-        } else {
-            const HEX: &[u8; 16] = b"0123456789ABCDEF";
-            out.push('%');
-            out.push(HEX[(byte >> 4) as usize] as char);
-            out.push(HEX[(byte & 0x0f) as usize] as char);
-        }
-    }
-    out
-}
-
 pub fn normalize_new_path(input: &str) -> Option<String> {
     let mut path = input
         .trim()
@@ -137,19 +121,6 @@ pub fn split_path(path: &str) -> (&str, &str) {
         Some(index) => (&path[..index], &path[index + 1..]),
         None => ("", path),
     }
-}
-
-pub fn view_url(path: &str) -> String {
-    let encoded = path
-        .split('/')
-        .map(encode_uri_component)
-        .collect::<Vec<_>>()
-        .join("/");
-    format!("{VIEW_PREFIX}{encoded}")
-}
-
-pub fn file_url(path: &str) -> String {
-    format!("{FILES_URL}?path={}", encode_uri_component(path))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

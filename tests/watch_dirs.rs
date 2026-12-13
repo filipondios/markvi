@@ -1,40 +1,15 @@
 //! Watcher: directories created, recreated or renamed after startup must
 //! keep notifying changes *inside* them, and reconciliations are batched.
+mod common;
+
+use common::Temp;
 use markvi_server::watch::{DiskEvent, DiskEventKind, FileWatcher};
 use std::{
     io::Write,
-    path::{Path, PathBuf},
-    sync::atomic::{AtomicUsize, Ordering},
+    path::Path,
     time::{Duration, Instant},
 };
 use tokio::sync::broadcast::Receiver;
-
-static COUNTER: AtomicUsize = AtomicUsize::new(0);
-
-struct Temp(PathBuf);
-
-impl Temp {
-    fn new() -> Self {
-        let path = std::env::temp_dir().join(format!(
-            "markvi-watch-dirs-{}-{}",
-            std::process::id(),
-            COUNTER.fetch_add(1, Ordering::Relaxed)
-        ));
-        let _ = std::fs::remove_dir_all(&path);
-        std::fs::create_dir_all(&path).unwrap();
-        Self(path)
-    }
-
-    fn path(&self) -> &Path {
-        &self.0
-    }
-}
-
-impl Drop for Temp {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 
 fn change(path: &str) -> DiskEvent {
     DiskEvent {

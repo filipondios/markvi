@@ -191,30 +191,6 @@
       }
     },
     {
-      "id": "viewurl-space",
-      "fn": "viewUrl",
-      "args": [
-        "a b/c.md"
-      ],
-      "output": "/view/a%20b/c.md"
-    },
-    {
-      "id": "fileurl-space",
-      "fn": "fileUrl",
-      "args": [
-        "a b/c.md"
-      ],
-      "output": "/api/file?path=a%20b%2Fc.md"
-    },
-    {
-      "id": "encode-unicode",
-      "fn": "encodeURIComponent",
-      "args": [
-        "ñ &"
-      ],
-      "output": "%C3%B1%20%26"
-    },
-    {
       "id": "default-config",
       "fn": "defaultConfig",
       "args": [],

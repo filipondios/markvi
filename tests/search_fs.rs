@@ -1,45 +1,12 @@
 //! Search/backlinks integration on temporary copies (without touching `example/`).
+mod common;
+
+use common::Temp;
 use markvi_server::search::{self, ScanOptions};
 use std::{
     fs::File,
-    io::Write,
-    path::PathBuf,
     sync::atomic::{AtomicUsize, Ordering},
 };
-
-static COUNTER: AtomicUsize = AtomicUsize::new(0);
-
-struct Temp(PathBuf);
-
-impl Temp {
-    fn new() -> Self {
-        let path = std::env::temp_dir().join(format!(
-            "markvi-search-{}-{}",
-            std::process::id(),
-            COUNTER.fetch_add(1, Ordering::Relaxed)
-        ));
-        let _ = std::fs::remove_dir_all(&path);
-        std::fs::create_dir_all(&path).unwrap();
-        Self(path)
-    }
-
-    fn path(&self) -> &std::path::Path {
-        &self.0
-    }
-
-    fn write(&self, relative: &str, body: &str) {
-        let path = self.0.join(relative);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        let mut file = File::create(path).unwrap();
-        file.write_all(body.as_bytes()).unwrap();
-    }
-}
-
-impl Drop for Temp {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
 
 #[tokio::test]
 async fn search_markdown_limits_and_exclusions() {
