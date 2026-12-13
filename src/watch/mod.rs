@@ -32,6 +32,7 @@ const RECONCILE_COALESCE_MS: u64 = 25;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub enum DiskEventKind {
     Change,
     Delete,
@@ -41,6 +42,7 @@ pub enum DiskEventKind {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct DiskEvent {
     #[serde(rename = "type")]
     pub kind: DiskEventKind,

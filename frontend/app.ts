@@ -3,13 +3,9 @@
 import { altGraph, viewKeyOf } from "./keynav.ts";
 import { isCaseSensitive } from "./shared/case.ts";
 import { LEADER_ACTIONS, type LeaderAction } from "./shared/configdefaults.ts";
-import type { SearchResults } from "./shared/hits.ts";
 import {
-  BACKLINKS_URL,
   EVENTS_URL,
   MOVE_URL,
-  SEARCH_URL,
-  TREE_URL,
   VIEW_PREFIX,
   fileUrl,
   viewUrl,
@@ -19,7 +15,7 @@ import { parseExCommand, type FileCommand, type FileCommandName } from "./excomm
 import { createBacklinks } from "./backlinks.ts";
 import { createFinder } from "./finder.ts";
 import { fuzzySearch } from "./fuzzy.ts";
-import { api, ApiError } from "./api.ts";
+import { api, ApiError, getBacklinks, getTree, searchMarkdown } from "./api.ts";
 import { applyAppearance, isDark, keyLabel, loadClientConfig } from "./config.ts";
 import { createGrep } from "./grep.ts";
 import { createDocs } from "./index/model.ts";
@@ -883,8 +879,7 @@ function submitPrompt() {
 }
 
 async function listFiles() {
-  const response = await api(TREE_URL);
-  const files = ((await response.json()) as { files: string[] }).files;
+  const files = await getTree();
   rememberFiles(files);
   return files;
 }
@@ -2213,7 +2208,7 @@ async function showIndex() {
 
   let nodes: Node;
   try {
-    const { files } = (await (await api(TREE_URL)).json()) as { files: string[] };
+    const files = await getTree();
     reconcileIndexState(indexState, files);
     indexPreview ??= createIndexPreview();
     indexList ??= createIndexList({
@@ -2491,7 +2486,7 @@ async function refreshIndex() {
   if (active) return;
 
   try {
-    const { files } = (await (await api(TREE_URL)).json()) as { files: string[] };
+    const files = await getTree();
 
     // Identity by normalized path (not by visible text or order):
     // avoids unnecessary refreshes and rebuilds from nested basenames.
@@ -2612,8 +2607,7 @@ const recents = createFinder({
 
 const grep = createGrep({
   async search(query, signal) {
-    const response = await api(`${SEARCH_URL}?q=${encodeURIComponent(query)}`, { signal });
-    return (await response.json()) as SearchResults;
+    return searchMarkdown(query, signal);
   },
   read: readText,
   open: jumpTo,
@@ -2622,8 +2616,7 @@ const grep = createGrep({
 const backlinks = createBacklinks({
   path: () => active?.path,
   async load(path) {
-    const response = await api(`${BACKLINKS_URL}?path=${encodeURIComponent(path)}`);
-    return (await response.json()) as SearchResults;
+    return getBacklinks(path);
   },
   read: readText,
   open: jumpTo,

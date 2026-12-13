@@ -16,7 +16,6 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRY = join(ROOT, "frontend", "index.html");
 const OUT = join(ROOT, "frontend", "dist");
-const ETAGS = join(ROOT, "frontend", "asset-etags.json");
 
 function fail(message: string): never {
   console.error(`build-frontend: ${message}`);
@@ -85,10 +84,10 @@ async function main() {
   }
   if (missing.length > 0) fail(`recursos referenciados ausentes en la salida: ${missing.join(", ")}`);
 
-  // Rust necesita el tipo MIME, la caché y el ETag para cada archivo. Los ETags
-  // se conservan medidos (no son derivables del contenido con Bun.hash): están
-  // indexados por SHA-256 del archivo para sobrevivir a cambios de nombre hash.
-  const knownEtags: Record<string, string> = JSON.parse(await readFile(ETAGS, "utf8"));
+  // Rust necesita el tipo MIME, la caché y el ETag para cada archivo. El ETag se
+  // deriva del contenido (primeros 16 hex del SHA-256), así que no hay tabla que mantener.
+  const etagOf = (bytes: Uint8Array) =>
+    `"${createHash("sha256").update(bytes).digest("hex").slice(0, 16)}"`;
   const contentTypes: Record<string, string> = {
     ".html": "text/html;charset=utf-8",
     ".css": "text/css;charset=utf-8",
@@ -99,9 +98,7 @@ async function main() {
   const assets: Record<string, unknown> = {};
   for (const file of files.filter((name) => name !== "index.html" && name !== "manifest.json").sort()) {
     const bytes = await readFile(join(OUT, file));
-    const digest = createHash("sha256").update(bytes).digest("hex");
-    const etag = knownEtags[digest];
-    if (!etag) fail(`sin ETag conocido para ${file} (SHA-256 ${digest}); actualiza frontend/asset-etags.json`);
+    const etag = etagOf(bytes);
     assets[`/${file}`] = {
       file,
       content_type: contentTypes[file.slice(file.lastIndexOf("."))] ?? "application/octet-stream",
@@ -110,9 +107,7 @@ async function main() {
     };
   }
   const indexBytes = await readFile(htmlPath);
-  const indexDigest = createHash("sha256").update(indexBytes).digest("hex");
-  const indexEtag = knownEtags[indexDigest];
-  if (!indexEtag) fail(`sin ETag conocido para index.html (SHA-256 ${indexDigest})`);
+  const indexEtag = etagOf(indexBytes);
   const manifest = {
     schema: "markvi-static-manifest@1",
     index: { file: "index.html", content_type: "text/html;charset=utf-8", cache_control: "no-cache", etag: indexEtag },

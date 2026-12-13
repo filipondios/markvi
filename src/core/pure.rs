@@ -17,6 +17,29 @@ pub const SEARCH_URL: &str = "/api/search";
 pub const BACKLINKS_URL: &str = "/api/backlinks";
 pub const EVENTS_URL: &str = "/api/events";
 
+/// Leader key actions (besides `:ex` commands). Shared with the frontend through
+/// `frontend/generated/constants.ts`.
+pub const LEADER_ACTIONS: [&str; 7] = [
+    "find",
+    "grep",
+    "recent",
+    "alternate",
+    "toc",
+    "backlinks",
+    "close",
+];
+
+/// Default leader shortcuts: key that follows the leader and its action.
+pub const DEFAULT_LEADER_KEYS: [(&str, &str); 7] = [
+    ("f", "find"),
+    ("/", "grep"),
+    ("r", "recent"),
+    ("a", "alternate"),
+    ("t", "toc"),
+    ("b", "backlinks"),
+    ("x", "close"),
+];
+
 pub fn is_case_sensitive(query: &str) -> bool {
     query != query.to_lowercase()
 }
@@ -131,6 +154,7 @@ pub fn file_url(path: &str) -> String {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub enum Theme {
     Auto,
     Light,
@@ -138,6 +162,7 @@ pub enum Theme {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct LeaderBinding {
     pub keys: Vec<String>,
     pub action: String,
@@ -145,6 +170,7 @@ pub struct LeaderBinding {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub enum VimContext {
     Normal,
     Insert,
@@ -152,6 +178,7 @@ pub enum VimContext {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct VimMapping {
     pub context: VimContext,
     pub lhs: String,
@@ -159,6 +186,7 @@ pub struct VimMapping {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct EditorOptions {
     pub number: bool,
     pub relativenumber: bool,
@@ -166,6 +194,7 @@ pub struct EditorOptions {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct RenderExtras {
     pub footnotes: bool,
     pub alerts: bool,
@@ -174,6 +203,7 @@ pub struct RenderExtras {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct Config {
     pub leader: String,
     pub theme: Theme,
@@ -189,15 +219,6 @@ pub struct Config {
 }
 
 pub fn default_config() -> Config {
-    let actions = [
-        ("f", "find"),
-        ("/", "grep"),
-        ("r", "recent"),
-        ("a", "alternate"),
-        ("t", "toc"),
-        ("b", "backlinks"),
-        ("x", "close"),
-    ];
     Config {
         leader: " ".to_string(),
         theme: Theme::Auto,
@@ -207,7 +228,7 @@ pub fn default_config() -> Config {
             relativenumber: false,
             scrolloff: 0,
         },
-        leader_bindings: actions
+        leader_bindings: DEFAULT_LEADER_KEYS
             .iter()
             .map(|(key, action)| LeaderBinding {
                 keys: vec![(*key).to_string()],
@@ -226,6 +247,7 @@ pub fn default_config() -> Config {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct SearchHit {
     pub path: String,
     pub line: u32,
@@ -235,6 +257,7 @@ pub struct SearchHit {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct SearchResults {
     pub results: Vec<SearchHit>,
     pub truncated: bool,
