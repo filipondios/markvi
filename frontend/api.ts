@@ -3,6 +3,7 @@
 
 import { takeEarly } from "./config.ts";
 import type { ErrorBody } from "./generated/ErrorBody.ts";
+import type { ErrorCode } from "./generated/ErrorCode.ts";
 import type { ResolveRequest } from "./generated/ResolveRequest.ts";
 import type { ResolveResponse } from "./generated/ResolveResponse.ts";
 import type { SearchResults } from "./generated/SearchResults.ts";
@@ -11,10 +12,13 @@ import { BACKLINKS_URL, RESOLVE_URL, SEARCH_URL, TREE_URL } from "./shared/paths
 
 export class ApiError extends Error {
   readonly status: number;
+  /** Machine-readable reason sent by the server, when there is one. */
+  readonly code: ErrorCode | undefined;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: ErrorCode) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -22,7 +26,7 @@ export async function api(url: string, init?: RequestInit): Promise<Response> {
   const response = await ((!init && takeEarly(url)) || fetch(url, init));
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as ErrorBody | null;
-    throw new ApiError(response.status, body?.error ?? `Error ${response.status}`);
+    throw new ApiError(response.status, body?.error ?? `Error ${response.status}`, body?.code);
   }
   return response;
 }

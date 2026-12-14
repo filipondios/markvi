@@ -29,6 +29,7 @@ import {
   viewNav,
 } from "./reading.ts";
 import { clearSearch, closeHints } from "./findbar.ts";
+import { describeSaveError } from "./saveerror.ts";
 import { notify, paintVimStatus, setTheme } from "./status.ts";
 import { paintView } from "./taskview.ts";
 import { runFileCommand } from "./files.ts";
@@ -244,21 +245,10 @@ export async function recreateTab(tab: Tab) {
 }
 
 function handleSaveError(tab: Tab, error: unknown) {
-  const status = error instanceof ApiError ? error.status : 0;
-  const message = error instanceof Error ? error.message : String(error);
-
-  if (status === 409) {
-    tab.conflict = "changed";
-    notify("The file changed on disk: reload or overwrite.", "warn", 0);
-  } else if (status === 404) {
-    tab.conflict = "deleted";
-    tab.etag = undefined;
-    notify("The file no longer exists: you can recreate it with your changes.", "error", 0);
-  } else if (status === 403) {
-    notify(message, "error", 0);
-  } else {
-    notify(`Could not save: ${message}`, "error", 0);
-  }
+  const failure = describeSaveError(error);
+  if (failure.conflict) tab.conflict = failure.conflict;
+  if (failure.forgetEtag) tab.etag = undefined;
+  notify(failure.message, failure.tone, 0);
 
   if (tab === active) editor?.view.focus();
   updateChrome();
