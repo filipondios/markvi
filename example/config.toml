@@ -1,59 +1,83 @@
 # MarkVi configuration. Copy this file to ~/.config/markvi/config.toml
 # (or point to it with `markvi <dir> --config path/to/config.toml`).
-# Everything is optional: what you leave out keeps its default.
-# The file is read on every page load, so reload the browser to apply changes.
+# Every active line below is the default value the editor uses when there is no
+# config file. Change a value in place, or add new entries to the tables. The
+# file is read on every page load, so reload the browser to apply changes.
+# Invalid values are ignored with a warning; they never stop the app.
 
-# Leader key: "space" (default) or a single symbol such as "," or "\".
-# Letters and digits are not allowed: they are used by the viewer.
-# leader = "space"
+# Leader key, pressed before a shortcut: "space" (default) or a single symbol
+# such as "," or "\". Letters and digits are reserved for the viewer.
+leader = "space"
 
-# "auto" follows the system, or force "light" / "dark".
-# theme = "auto"
+# "auto" (default) follows the system theme; "light" and "dark" force one.
+theme = "auto"
 
-# Monospace font for the viewer code and the editor. Several names are
-# tried in order; if none is installed, Obel Mono is used.
-# font = "JetBrains Mono, Fira Code"
+# Monospace fonts, tried in order. Unset by default: Obel Mono is used as the
+# fallback. TOML has no null, so this option can only be shown as an example:
+# font = "JetBrains Mono, Fira Code, monospace"
 
-# Defaults for the editor (the same options as `:set nu`, `:set rnu`, `:set so=N`).
+# Editor defaults, the same options as `:set nu`, `:set nornu` and `:set so=0`.
 [editor]
-# number = true
-# relativenumber = false
-# scrolloff = 0
+number = true          # show absolute line numbers
+relativenumber = false # show relative numbers instead of absolute ones
+scrolloff = 0          # lines kept visible above/below the cursor (0 to 50)
 
-# Optional rendering extras, all on by default. Set one to false to get the
-# plain rendering back.
-# [render]
-# footnotes = true    # GFM footnotes: `[^1]` references and a notes section
-# alerts = true       # GitHub alerts: `> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`
-# frontmatter = true  # YAML front matter (`--- … ---`) is separated, not rendered
-# remoteimages = false # load images from other sites (off: a .md cannot make external requests)
+# Rendering extras. All are on by default except `remoteimages`: a Markdown
+# file must not be able to make external requests just by being opened.
+[render]
+footnotes = true     # GFM footnotes: `[^1]` references and the notes section
+alerts = true        # GitHub alerts: `> [!NOTE]`, TIP, IMPORTANT, WARNING, CAUTION
+frontmatter = true   # YAML front matter (`--- … ---`) is separated, not rendered
+remoteimages = false # load images hosted on other sites when true
 
-# Leader shortcuts: the keys pressed after the leader key.
-# Actions: find, grep, recent, alternate, toc, backlinks, close.
-# An action starting with ":" runs that command. "none" removes a shortcut.
-# A sequence can have up to 4 keys ("gt" is g then t), but it cannot start
-# with another bound sequence: unbind "f" first to use "ff".
+# Leader shortcuts: the keys pressed after the leader, up to 4 keys per
+# sequence. Actions: find, grep, recent, alternate, toc, backlinks, close.
+# An action starting with ":" runs that ex command; "none" removes a binding.
+# These seven bindings are the defaults:
 [keymap.leader]
-# f = "find"
-# "/" = "grep"
-# r = "recent"
-# a = "alternate"
-# t = "toc"
-# b = "backlinks"
-# x = "close"
-# n = ":e diary.md"
+f = "find"      # space then f: find a file by name
+"/" = "grep"    # search text in every Markdown file
+r = "recent"    # recently opened files
+a = "alternate" # previous file (the `Ctrl-^` file)
+t = "toc"       # table of contents of the current document
+b = "backlinks" # files that link to the current document
+x = "close"     # close the current tab
+
+# Examples of new bindings. A quoted key may contain spaces; each space
+# separates one key, and adjacent letters mean the same sequence ("gh" == "g h"):
+# n = ":e diary.md"          # open a file with an ex command
+# g h = "grep"               # two keys: g, then h
+# gh = "grep"                # the same binding written as an alias
+# "a b c" = ":e todo.md"     # up to four keys per sequence
+# "a b c d" = "find"         # the maximum length is four
+# ff = "find"                # a prefix binding: unbind `f` first, see below
+# f = "none"                 # remove the default `f` so `ff` can be used
+# x = "none"                 # remove a default shortcut you do not want
+
+# A binding cannot start with another bound sequence: `ff` while `f` exists is
+# ignored with a warning. Unbind the shorter prefix before adding the longer
+# one. "none" and "" both remove a binding.
 
 # Rendered view: a pressed key behaves as another one (one key to one key).
+# The default is no remapping; the lines below are examples.
 [keymap.view]
 # J = "j"
 # K = "k"
+# H = "h"
 
-# Editor mappings (Vim `:nmap`, `:imap`, `:vmap`), left side = right side.
+# Editor mappings, like Vim's `:nmap`, `:imap` and `:vmap`: the left side is
+# what you type, the right side is what the editor receives. Each side accepts
+# up to 64 characters and key notation such as `<Esc>`. Defaults are empty.
 [keymap.normal]
-# H = "^"
-# L = "$"
+# H = "^"        # go to the first non-blank character of the line
+# L = "$"        # go to the end of the line
+# d = "x"        # remap a single key to another one
 
 [keymap.insert]
-# jk = "<Esc>"
+# jk = "<Esc>"   # type jk to leave Insert mode
 
 [keymap.visual]
+# J = "$"        # in Visual mode, select to the end of the line
+# H = "^"        # in Visual mode, select to the first non-blank character
+# d = "x"        # remap a single key to another one
+# <C-d> = "d"    # a modified key can be used on the left side
