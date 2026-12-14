@@ -1,5 +1,11 @@
 <p align="center"><img src="./frontend/img/logo-full.png" alt="opios" width="150"></p>
 <p align="center"><em>A local Markdown viewer and editor for your browser with Vim-style keybindings.</em></p>
+<p align="center">
+  <a href="https://github.com/filipondios/markvi/actions/workflows/ci.yml"><img src="https://github.com/filipondios/markvi/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/rust-1.85%2B-orange.svg?logo=rust" alt="Rust 1.85+">
+  <a href="https://bun.sh"><img src="https://img.shields.io/badge/bun-1.4.4-fbf0df?logo=bun&amp;logoColor=white" alt="Bun 1.4.4"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+</p>
 <p align="center"><img src="./frontend/img/demo.gif" alt="MarkVi in action"></p>
 
 ## Usage
@@ -51,16 +57,16 @@ Counts work just like in Vim: `5j`, `3]]`, `2gt`, `10G`. The pending key is disp
 | ------------------------ | ---------------------------------------------------------------------------------------------- |
 | `:e name`                | Open a file. Without `.md` or `/` the name is matched fuzzily, and a new file is created only if nothing matches. With `.md` or `/` the name is exact, so `:e notes/new.md` always creates it when missing |
 | `:e #`                   | Alternate file                                                                                 |
-| `:mv new-name`           | Rename (or move) the current file; save your changes first                                     |
+| `:mv new-name`           | Rename (or move) the current file. Save your changes first                                     |
 | `:rm`                    | Delete the current file, after a confirmation. `:rm!` skips it and ignores changes on disk     |
 
 New files get a `.md` extension and are created inside the directory (never outside it, and never hidden). The file finder (`space` + `f`) offers to create the file when there are no matches. `:mv` and `:rm` also work from the editor.
 
-`space` + `/` searches the text of every Markdown file (live, smart-case, literal text) and previews the matching block; `Enter` opens the file at that line. `space` + `r` lists recently opened files, most recent first. `Ctrl-^` and `space` + `a` jump back to the previous one. Many browsers reserve `Ctrl` + digits for their own tab switching and some keyboard layouts need `Shift` for `^`, which is why `space` + `a` exists as well.
+`space` + `/` searches the text of every Markdown file (live, smart-case, literal text) and previews the matching block. `Enter` opens the file at that line. `space` + `r` lists recently opened files, most recent first. `Ctrl-^` and `space` + `a` jump back to the previous one. Many browsers reserve `Ctrl` + digits for their own tab switching and some keyboard layouts need `Shift` for `^`, which is why `space` + `a` exists as well.
 
 ## Document Table of Contents
 
-`space` + `t` opens the document heading index, featuring fuzzy search and a section preview. Pressing `Enter` scrolls the view to the selected heading; in the editor, it moves the cursor to that heading's line. It works both in the rendered view and in the editor's Normal mode.
+`space` + `t` opens the document heading index, featuring fuzzy search and a section preview. Pressing `Enter` scrolls the view to the selected heading. In the editor, it moves the cursor to that heading's line. It works both in the rendered view and in the editor's Normal mode.
 
 ## Wiki Links and Backlinks
 
@@ -92,7 +98,7 @@ Saving is only available through ex commands: `:w`, `:wq`, `:x`, or `ZZ`.
 | ------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `:w`                      | Save without exiting                                                                                  |
 | `:wq`, `:x`, `ZZ`         | Save and return to the rendered view                                                                  |
-| `:q`                      | Return to the rendered view if there are no changes; otherwise, show a warning and stay in the editor |
+| `:q`                      | Return to the rendered view if there are no changes. Otherwise, show a warning and stay in the editor |
 | `:q!`, `ZQ`               | Discard changes and return to the rendered view                                                       |
 | `:set nu` / `:set nonu`   | Absolute line numbers (enabled by default)                                                            |
 | `:set rnu` / `:set nornu` | Relative line numbers (disabled by default)                                                           |
@@ -106,32 +112,50 @@ The browser reserves `Ctrl+W`, `Ctrl+T`, and `Ctrl+N` for its own actions (close
 
 ## Configuration
 
-MarkVi reads `~/.config/markvi/config.toml` (`$XDG_CONFIG_HOME/markvi/config.toml` if set). Use `--config <file>` or the `MARKVI_CONFIG` variable for another location. A commented example with every option is in [`example/config.toml`](./example/config.toml). Everything is optional, and the file is read on every page load: reload the browser to apply changes. `:config` shows which file is in use.
+MarkVi reads `~/.config/markvi/config.toml` (`$XDG_CONFIG_HOME/markvi/config.toml` if set). Use `--config <file>` or the `MARKVI_CONFIG` variable for another location. [`example/config.toml`](./example/config.toml) shows every option at its default value, with commented examples for adding your own keymaps and shortcuts. Everything is optional, and the file is read on every page load: reload the browser to apply changes. `:config` shows which file is in use.
 
 ```toml
-leader = ","            # "space" (default) or a single symbol
+leader = ","            # "space" by default, a single symbol works too
 theme = "dark"          # "auto" (default), "light" or "dark"
-font = "JetBrains Mono" # monospace font; Obel Mono is the fallback
+font = "JetBrains Mono" # monospace font, Obel Mono is the fallback
 
+# Editor defaults, the same options as `:set nu`, `:set nornu` and `:set so=0`.
 [editor]
 number = true
 relativenumber = true
 scrolloff = 5
 
-[keymap.leader]         # keys after the leader
-f = "none"              # remove a shortcut
-ff = "find"             # sequences of up to 4 keys
-n = ":e diary.md"       # an action starting with ":" runs that command
+# Rendering extras. All are on by default except `remoteimages`: a Markdown
+# file must not be able to make external requests just by being opened.
+[render]
+remoteimages = false    # default: a .md cannot make external requests
+
+# Leader shortcuts: the keys pressed after the leader, up to 4 keys per
+# sequence. Actions: find, grep, recent, alternate, toc, backlinks, close.
+# An action starting with ":" runs that ex command. "none" removes a binding.
+# These seven bindings are the defaults:
+[keymap.leader]
+f = "none"              # free the default `f`...
+ff = "find"             # ...so this two-key shortcut works
+n = ":e diary.md"       # ":" runs an ex command
 "/" = "grep"            # find, grep, recent, alternate, toc, backlinks, close
 
-[keymap.view]           # rendered view: one key acts as another
+# Rendered view: a pressed key behaves as another one (one key to one key).
+# The default is no remapping. The lines below are examples.
+[keymap.view]
 J = "j"
 
-[keymap.normal]         # editor mappings, like :nmap / :imap / :vmap
+# Editor mappings, like Vim's `:nmap`, `:imap` and `:vmap`: the left side is
+# what you type, the right side is what the editor receives. Each side accepts
+# up to 64 characters and key notation such as `<Esc>`. Defaults are empty.
+[keymap.normal]
 H = "^"
 
 [keymap.insert]
 jk = "<Esc>"
+
+[keymap.visual]
+J = "$"
 ```
 
 Invalid values never stop the app: they are ignored, the first problem is shown in the status bar and all of them are printed to the browser console and the server log. A shortcut cannot start with another bound sequence (`ff` while `f` is bound): unbind `f` first. In the editor's Normal mode the leader key replaces its Vim meaning (with `,` you lose "repeat `f` / `t` backwards").
@@ -140,21 +164,21 @@ A guided tour of the app lives in the [`example` directory](./example): run `tar
 
 ## Unsaved changes and symbolic links
 
-**Draft recovery.** While you edit, MarkVi keeps a backup of unsaved text in the browser's `localStorage` (written about half a second after you stop typing, and immediately when the page is hidden or closed). If the browser closes, crashes or reloads, the draft comes back the next time you open that file and a message says so; `:w` saves it and `:q!` discards it. If the file changed on disk in the meantime, the draft is restored as a conflict (`Reload` / `Overwrite`) instead of overwriting anything. Backups are removed when you save or discard, expire after 30 days, and files over about 1 M characters are not backed up (you get a warning). A draft that belongs to another window that is still open is never taken over.
+**Draft recovery:** While you edit, MarkVi keeps a backup of unsaved text in the browser's `localStorage` (written about half a second after you stop typing, and immediately when the page is hidden or closed). If the browser closes, crashes or reloads, the draft comes back the next time you open that file and a message says so. `:w` saves it and `:q!` discards it. If the file changed on disk in the meantime, the draft is restored as a conflict (`Reload` / `Overwrite`) instead of overwriting anything. Backups are removed when you save or discard, expire after 30 days, and files over about 1 M characters are not backed up (you get a warning). A draft that belongs to another window that is still open is never taken over.
 
-**Symbolic links.** A link whose real target is inside the served folder (and not hidden) behaves like the file or folder it points to: it is listed, searched, linked with `[[wiki]]` and live-reloaded. Links that leave the folder, are broken, loop, or point to something that is not a `.md` file are ignored and refused. `:mv` and `:rm` on a link act on the link itself, never on its target.
+**Symbolic links:** A link whose real target is inside the served folder (and not hidden) behaves like the file or folder it points to: it is listed, searched, linked with `[[wiki]]` and live-reloaded. Links that leave the folder, are broken, loop, or point to something that is not a `.md` file are ignored and refused. `:mv` and `:rm` on a link act on the link itself, never on its target.
 
 ## Rendering Extras
 
-Three optional extras, all enabled by default. Disable any of them under `[render]` in `config.toml` (`footnotes`, `alerts`, `frontmatter`) to get the plain rendering back; reload the browser to apply.
+Three optional extras, all enabled by default. Disable any of them under `[render]` in `config.toml` (`footnotes`, `alerts`, `frontmatter`) to get the plain rendering back. Reload the browser to apply.
 
 For safety, HTML inside a Markdown file is sanitized: `<style>`, forms and form fields are removed, risky inline styles are dropped, and images or media hosted on other sites are **not loaded** (they show their alt text and can be re-enabled with `remoteimages = true` under `[render]`). Local images, task checkboxes and links keep working.
 
 | Extra | Syntax | Rendering |
 | ----- | ------ | --------- |
 | Footnotes | `[^1]` in the text and `[^1]: definition` anywhere | Superscript link to a notes section at the end, with back-references |
-| Alerts | `> [!NOTE]` (also `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`) as the first line of a blockquote | Colored callout with its title; the marker line disappears |
-| Front matter | `---`, YAML keys, `---` at the very top of the file | Hidden from the view and the TOC; still visible in the editor |
+| Alerts | `> [!NOTE]` (also `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`) as the first line of a blockquote | Colored callout with its title. The marker line disappears |
+| Front matter | `---`, YAML keys, `---` at the very top of the file | Hidden from the view and the TOC, still visible in the editor |
 
 A file that starts with `---` without a closing delimiter keeps rendering it as a horizontal rule.
 
@@ -174,9 +198,6 @@ bun run build                # builds the frontend, then the Rust release binary
 install -m 755 target/release/markvi ~/.local/bin/markvi
 markvi ~/notes               # replace notes with your directory
 ```
-
-The binary embeds the compiled frontend, so it does not need `bun`, `node`, or any asset directory at runtime and can run from any working directory. `bun run frontend:build` alone regenerates `frontend/dist/`; `build` always runs it before Cargo so the embedded assets match the sources. `bun run check` runs everything CI runs (frontend build, typecheck, frontend and Rust tests, clippy, generated-types check); `bun run test` runs just the Rust and frontend tests; `bun run test:e2e` runs the browser suite against Rust; `bun run demo` regenerates screenshots using the Rust server.
-
 ## Licenses
 
 This project is licensed under the MIT License. See the [LICENSE](./LICENSE) file for the full license text.
