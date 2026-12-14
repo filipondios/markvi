@@ -24,6 +24,7 @@ fn export_bindings_constants() {
         ("FILES_URL", pure::FILES_URL),
         ("MOVE_URL", pure::MOVE_URL),
         ("SEARCH_URL", pure::SEARCH_URL),
+        ("RESOLVE_URL", pure::RESOLVE_URL),
         ("BACKLINKS_URL", pure::BACKLINKS_URL),
         ("EVENTS_URL", pure::EVENTS_URL),
     ] {

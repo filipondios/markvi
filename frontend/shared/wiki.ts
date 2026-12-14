@@ -1,5 +1,5 @@
-// `[[wiki]]` links: syntax and name resolution. Imports nothing from Node,
-// Bun or the DOM: the client render and the server backlinks share it.
+// `[[wiki]]` links: syntax only. Where a link points to is decided by the server
+// (`POST /api/resolve`, see `linkcache.ts`). Imports nothing from Node, Bun or the DOM.
 //
 // Supported syntax:
 //   [[Note]]              file by name (without `.md`, case-insensitive)
@@ -66,91 +66,4 @@ export function joinRelative(base: string, relative: string): string | null {
     stack.push(segment);
   }
   return stack.join("/");
-}
-
-const stripMd = (path: string) => path.replace(/\.md$/i, "");
-
-const directoryOf = (path: string) => path.slice(0, path.lastIndexOf("/") + 1);
-
-const lastSegment = (path: string) => path.slice(path.lastIndexOf("/") + 1);
-
-interface Entry {
-  file: string;
-  /** Lowercased path without `.md`. */
-  key: string;
-  depth: number;
-}
-
-export interface WikiIndex {
-  /** File that `target` points to from `from`, or `null` if it does not exist. */
-  resolve(target: string, from: string): string | null;
-}
-
-/**
- * Index for resolving names. Obsidian-style: it searches by file name or by
- * path suffix; if there are several, the one in the same folder as the origin
- * wins, then the exact path from the root, then the least deep and finally
- * alphabetical order. A path starting with `/`, `./` or `../` is exact.
- */
-export function createWikiIndex(files: readonly string[]): WikiIndex {
-  const byName = new Map<string, Entry[]>();
-  for (const file of files) {
-    const key = stripMd(file).toLowerCase();
-    const entry = { file, key, depth: file.split("/").length };
-    const name = lastSegment(key);
-    const list = byName.get(name);
-    if (list) list.push(entry);
-    else byName.set(name, [entry]);
-  }
-
-  return {
-    resolve(target, from) {
-      let raw = target.trim().replace(/\\/g, "/").replace(/\/{2,}/g, "/");
-      if (!raw) return from;
-
-      const fromDir = directoryOf(from);
-      let exactOnly = false;
-      if (raw.startsWith("/")) {
-        raw = raw.replace(/^\/+/, "");
-        exactOnly = true;
-      } else if (raw.startsWith("./") || raw.startsWith("../")) {
-        const joined = joinRelative(fromDir, raw);
-        if (joined === null) return null;
-        raw = joined;
-        exactOnly = true;
-      }
-
-      const name = stripMd(raw).toLowerCase();
-      if (!name) return null;
-
-      const candidates = byName.get(lastSegment(name));
-      if (!candidates) return null;
-
-      const sibling = `${fromDir}${name}`.toLowerCase();
-      let best: Entry | undefined;
-      let bestRank: [number, number, number] = [3, 3, Infinity];
-
-      for (const entry of candidates) {
-        const exact = entry.key === name;
-        if (!exact && (exactOnly || !entry.key.endsWith(`/${name}`))) continue;
-
-        const rank: [number, number, number] = [
-          !exactOnly && entry.key === sibling ? 0 : 1,
-          exact ? 0 : 1,
-          entry.depth,
-        ];
-        const better =
-          rank[0] - bestRank[0] ||
-          rank[1] - bestRank[1] ||
-          rank[2] - bestRank[2] ||
-          (best ? entry.file.localeCompare(best.file) : -1);
-        if (better < 0) {
-          best = entry;
-          bestRank = rank;
-        }
-      }
-
-      return best?.file ?? null;
-    },
-  };
 }

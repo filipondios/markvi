@@ -175,7 +175,7 @@ install -m 755 target/release/markvi ~/.local/bin/markvi
 markvi ~/notes               # replace notes with your directory
 ```
 
-The binary embeds the compiled frontend, so it does not need `bun`, `node`, or any asset directory at runtime and can run from any working directory. `bun run frontend:build` alone regenerates `frontend/dist/`; `build` always runs it before Cargo so the embedded assets match the sources. `bun run test` runs the Rust and frontend tests; `bun run test:e2e` runs the browser suite against Rust; `bun run demo` regenerates screenshots using the Rust server.
+The binary embeds the compiled frontend, so it does not need `bun`, `node`, or any asset directory at runtime and can run from any working directory. `bun run frontend:build` alone regenerates `frontend/dist/`; `build` always runs it before Cargo so the embedded assets match the sources. `bun run check` runs everything CI runs (frontend build, typecheck, frontend and Rust tests, clippy, generated-types check); `bun run test` runs just the Rust and frontend tests; `bun run test:e2e` runs the browser suite against Rust; `bun run demo` regenerates screenshots using the Rust server.
 
 ## Licenses
 

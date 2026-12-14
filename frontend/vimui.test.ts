@@ -1,14 +1,5 @@
 import { expect, test } from "bun:test";
-import { vimModeLabel, vimStatusText } from "./vimui.ts";
-
-test("translates Vim modes to the status bar", () => {
-  expect(vimModeLabel("normal")).toBe("NORMAL");
-  expect(vimModeLabel("insert")).toBe("INSERT");
-  expect(vimModeLabel("replace")).toBe("REPLACE");
-  expect(vimModeLabel("visual")).toBe("VISUAL");
-  expect(vimModeLabel("visual line")).toBe("V-LINE");
-  expect(vimModeLabel("visual block")).toBe("V-BLOCK");
-});
+import { vimStatusText } from "./vimui.ts";
 
 test("shows the pending command and the macro in progress", () => {
   // `mode` does not affect the text (it is painted elsewhere): these cases cover

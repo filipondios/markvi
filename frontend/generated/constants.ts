@@ -8,6 +8,7 @@ export const TREE_URL = "/api/tree";
 export const FILES_URL = "/api/file";
 export const MOVE_URL = "/api/move";
 export const SEARCH_URL = "/api/search";
+export const RESOLVE_URL = "/api/resolve";
 export const BACKLINKS_URL = "/api/backlinks";
 export const EVENTS_URL = "/api/events";
 

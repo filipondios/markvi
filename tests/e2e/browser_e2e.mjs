@@ -93,9 +93,9 @@ function openPage(browser, errors) {
       if (m.type() === "error") errors.push(`console: ${m.text()} @ ${m.location()?.url ?? ""}`);
     });
     page.on("requestfailed", (r) => {
-      // SSE and in-flight requests are aborted on navigation/close: expected.
+      // SSE, in-flight reads and link resolution are aborted on navigation/close: expected.
       if (r.failure()?.errorText === "net::ERR_ABORTED" &&
-          /\/(api\/(events|file|tree))?$/.test(new URL(r.url()).pathname)) return;
+          /\/(api\/(events|file|tree|resolve))?$/.test(new URL(r.url()).pathname)) return;
       errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`);
     });
     return page;

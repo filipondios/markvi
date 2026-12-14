@@ -12,7 +12,8 @@
     "types": "cargo test --features ts-export export_bindings",
     "links:fixtures": "bun run scripts/gen-link-fixtures.ts",
     "links:check": "bun run links:fixtures && git diff --exit-code -- tests/fixtures/links.json",
-    "types:check": "bun run types && test -z \"$(git status --porcelain -- frontend/generated)\"",
+    "types:check": "bun run scripts/check-generated.ts frontend/generated -- bun run types",
+    "check": "bun run frontend:build && bun check && bun test frontend/ && cargo clippy --all-targets -- -D warnings && cargo test && bun run types:check && bun run links:check",
     "demo": "bun run frontend:build && cargo build --bin markvi && bun run scripts/demo.ts"
   },
   "devDependencies": {
