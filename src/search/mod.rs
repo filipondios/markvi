@@ -83,7 +83,6 @@ fn split_lines(text: &str) -> Vec<&str> {
     lines
 }
 
-/// Query folded once per search (or per direct call).
 fn folded_query(query: &str, sensitive: bool) -> Vec<char> {
     if sensitive {
         query.chars().collect()
@@ -238,13 +237,6 @@ pub fn build_hit(
     }
 }
 
-pub fn search_text(path: &str, text: &str, query: &str, per_file: usize) -> FileHits {
-    let sensitive = is_case_sensitive(query);
-    let folded = folded_query(query, sensitive);
-    search_text_prepared(path, text, query, per_file, sensitive, &folded)
-}
-
-/// Same search, with `sensitive` and the folded query computed once.
 fn search_text_prepared(
     path: &str,
     text: &str,
@@ -292,7 +284,6 @@ fn empty_hits() -> FileHits {
     }
 }
 
-/// Scans the visible Markdown files applying `search_file`.
 pub async fn scan_markdown<F>(
     root: &std::path::Path,
     options: ScanOptions,
@@ -448,7 +439,6 @@ fn front_matter_end(source: &str) -> usize {
     0
 }
 
-/// Whether the character at `at` is preceded by an odd number of backslashes.
 fn is_escaped(text: &str, at: usize) -> bool {
     text.as_bytes()[..at]
         .iter()

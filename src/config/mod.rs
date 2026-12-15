@@ -15,7 +15,6 @@ pub struct LoadedConfig {
     pub exists: bool,
 }
 
-/// Read limit for the configuration file.
 pub const MAX_CONFIG_BYTES: u64 = 1024 * 1024;
 
 /// Configuration path. Empty if no home directory can be located:
@@ -204,8 +203,9 @@ fn apply_leader(config: &mut Config, value: Option<&toml::Value>, warnings: &mut
         });
         if !valid {
             warnings.push(format!(
-                "keymap.leader.{sequence}: unknown action {}. Use find, grep, recent, alternate, toc, backlinks, close, \"none\" or an ex command such as \":e diary.md\".",
-                show_action(action, raw)
+                "keymap.leader.{sequence}: unknown action {}. Use {}, \"none\" or an ex command such as \":e diary.md\".",
+                show_action(action, raw),
+                pure::LEADER_ACTIONS.join(", ")
             ));
             continue;
         }
