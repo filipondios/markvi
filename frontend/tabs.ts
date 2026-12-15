@@ -1,32 +1,42 @@
 // Tabs: creation, persistence in `localStorage` and the tab bar.
 
 import { VIEW_PREFIX, viewUrl } from "./shared/paths.ts";
-import { parseStoredTabs, serializeTabs, tabLabels } from "./tabstore.ts";
+import { parseStoredTabs, serializeTabs, tabLabels, type TabMode } from "./tabstore.ts";
 import { element, tabBar } from "./dom.ts";
-import { type Mode, type Tab, active, tabs } from "./state.ts";
+import { type Tab, active, tabs } from "./state.ts";
 import { trackDraft } from "./backup.ts";
 import { renderStatus, syncLayoutMetrics } from "./status.ts";
-import { closeTab, switchTab, switchTo } from "./navigation.ts";
+
+interface TabNavigation {
+  switchTab: (delta: number) => void;
+  switchTo: (tab: Tab) => void;
+  closeTab: (tab: Tab) => void;
+}
+let navigation: TabNavigation | undefined;
+/** Switching/closing tabs is owned by `navigation.ts`, which registers it here. */
+export function setTabNavigation(actions: TabNavigation) {
+  navigation = actions;
+}
 
 const STORAGE_KEY = "markvi:tabs";
 export function switchTabBy(direction: 1 | -1, count?: number) {
   if (tabs.length === 0) return;
 
   if (count === undefined) {
-    switchTab(direction);
+    navigation?.switchTab(direction);
     return;
   }
 
   if (direction > 0) {
     const tab = tabs[Math.min(tabs.length, Math.max(1, count)) - 1];
-    if (tab) switchTo(tab);
+    if (tab) navigation?.switchTo(tab);
     return;
   }
 
   const index = active ? tabs.indexOf(active) : 0;
   const target = ((index - count) % tabs.length + tabs.length) % tabs.length;
   const tab = tabs[target];
-  if (tab) switchTo(tab);
+  if (tab) navigation?.switchTo(tab);
 }
 
 export function goHistory(direction: 1 | -1) {
@@ -53,7 +63,7 @@ export function findTab(path: string) {
   return tabs.find((tab) => tab.path === path);
 }
 
-function createTab(path: string, mode: Mode = "view"): Tab {
+function createTab(path: string, mode: TabMode = "view"): Tab {
   const tab: Tab = {
     path,
     mode,
@@ -142,7 +152,7 @@ export function renderTabs() {
       if (event.defaultPrevented || event.button !== 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      switchTo(tab);
+      navigation?.switchTo(tab);
     });
 
     const close = document.createElement("button");
@@ -154,7 +164,7 @@ export function renderTabs() {
     close.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      closeTab(tab);
+      navigation?.closeTab(tab);
     });
 
     item.append(link, close);

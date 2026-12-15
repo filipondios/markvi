@@ -13,7 +13,11 @@ import { listFiles } from "./wikilinks.ts";
 import { errorText, notify } from "./status.ts";
 import { findTab } from "./tabs.ts";
 import { enterEditor, leaveEditor } from "./editing.ts";
-import { openInNewTab } from "./navigation.ts";
+let openInNewTab: (path: string) => void = () => {};
+/** Opening a new tab is owned by `navigation.ts`, which registers it here. */
+export function setOpenInNewTab(opener: (path: string) => void) {
+  openInNewTab = opener;
+}
 
 const RECENT_KEY = "markvi:recent";
 

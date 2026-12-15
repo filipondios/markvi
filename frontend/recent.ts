@@ -11,7 +11,6 @@ export function recordVisit(list: readonly string[], path: string, max = MAX_REC
   return [path, ...list.filter((entry) => entry !== path)].slice(0, max);
 }
 
-/** The previous file: the most recent one that is not the current one. */
 export function alternatePath(list: readonly string[], current?: string): string | undefined {
   return list.find((entry) => entry !== current);
 }

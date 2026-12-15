@@ -13,7 +13,11 @@ import {
   scrollProgrammatically,
 } from "./reading.ts";
 import { notify } from "./status.ts";
-import { runEx } from "./files.ts";
+let runEx: (input: string) => void = () => {};
+/** The view prompt does not import the ex commands; `files.ts` registers them. */
+export function setExRunner(runner: (input: string) => void) {
+  runEx = runner;
+}
 
 interface SearchState {
   query: string;
@@ -237,6 +241,6 @@ export function submitPrompt() {
     if (value.trim()) searchDocument(value, direction);
     else clearSearch();
   } else if (mode === "ex") {
-    void runEx(value);
+    runEx(value);
   }
 }

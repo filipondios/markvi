@@ -37,7 +37,6 @@ function positionBonus(target: string, index: number) {
   return 0;
 }
 
-/** Returns the best match or `null` if `query` is not a subsequence of `target`. */
 export function fuzzyMatch(query: string, target: string): FuzzyMatch | null {
   if (query.length === 0) return { score: 0, positions: [] };
   if (query.length > target.length) return null;
@@ -137,7 +136,6 @@ export interface FuzzyItemResult<T> extends FuzzyMatch {
   item: T;
 }
 
-/** Same as `fuzzySearch`, but over arbitrary items and their text. */
 export function fuzzySearchItems<T>(
   query: string,
   items: readonly T[],

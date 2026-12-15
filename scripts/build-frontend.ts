@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CONFIG_URL, FILES_URL, TREE_URL, VIEW_PREFIX } from "../frontend/generated/constants.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRY = join(ROOT, "frontend", "index.html");
@@ -62,7 +63,22 @@ async function main() {
 
   const htmlPath = join(OUT, "index.html");
   if (!(await exists(htmlPath))) fail("no se generó index.html");
-  const html = await readFile(htmlPath, "utf8");
+  // The boot script in index.html uses %NAME% tokens so the URLs have a single
+  // source (src/core/pure.rs, exported to frontend/generated/constants.ts).
+  let html = await readFile(htmlPath, "utf8");
+  const tokens: Record<string, string> = {
+    "%CONFIG_URL%": CONFIG_URL,
+    "%VIEW_PREFIX%": VIEW_PREFIX,
+    "%FILES_URL%": FILES_URL,
+    "%TREE_URL%": TREE_URL,
+  };
+  for (const [token, value] of Object.entries(tokens)) {
+    if (!html.includes(token)) fail(`falta el token ${token} en index.html`);
+    html = html.replaceAll(token, value);
+  }
+  const leftover = html.match(/%[A-Za-z0-9_]+%/);
+  if (leftover) fail(`token sin sustituir en index.html: ${leftover[0]}`);
+  await writeFile(htmlPath, html);
 
   // Las rutas de la salida deben ser absolutas: el HTML se sirve también en
   // /view/*.md, donde una ruta relativa resolvería contra /view/.

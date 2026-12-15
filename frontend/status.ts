@@ -17,14 +17,35 @@ import {
   statusVim,
   themePreference,
 } from "./dom.ts";
-import { type Tab, active, config, editable, editor, listNav, loading } from "./state.ts";
-import { currentSourceLine, viewNav } from "./reading.ts";
-import { taskCounts } from "./taskview.ts";
-import { discardChanges, recreateTab, reloadTab, saveDraft } from "./editing.ts";
-import { closeTab, showTab } from "./navigation.ts";
+import { type Tab, active, config, editable, editor, listNav, loading, viewNav } from "./state.ts";
 
 export function errorText(error: unknown) {
   return error instanceof Error ? error.message : String(error);
+}
+
+// The chrome does not import the orchestrators (that would close import cycles):
+// they register here what the status bar needs from them.
+export interface StatusAction {
+  label: string;
+  run: () => void;
+}
+
+let sourceLine: () => number | undefined = () => undefined;
+/** Source line of the reading cursor, owned by `reading.ts`. */
+export function setSourceLine(provider: () => number | undefined) {
+  sourceLine = provider;
+}
+
+let statusActionsFor: (tab: Tab) => StatusAction[] = () => [];
+/** Conflict/error buttons for a tab, built by the orchestrator (`navigation.ts`). */
+export function setStatusActions(provider: (tab: Tab) => StatusAction[]) {
+  statusActionsFor = provider;
+}
+
+let taskCounts = { done: 0, total: 0 };
+/** Checked/total task counts, owned by `taskview.ts`. */
+export function setTaskCounts(done: number, total: number) {
+  taskCounts = { done, total };
 }
 
 // --- Recent files and alternating -----------------------------------------
@@ -48,11 +69,6 @@ export function syncLayoutMetrics() {
 
 type StatusTone = "ok" | "warn" | "error";
 
-interface StatusAction {
-  label: string;
-  run: () => void;
-}
-
 let transient: { message: string; tone: StatusTone } | undefined;
 let transientTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -68,30 +84,6 @@ export function notify(message: string, tone: StatusTone = "ok", timeout = 4000)
         }, timeout)
       : undefined;
   renderStatus();
-}
-
-function statusActionsFor(tab: Tab): StatusAction[] {
-  if (tab.conflict === "changed") {
-    return [
-      { label: "Reload", run: () => void reloadTab(tab, { discard: true }) },
-      { label: "Overwrite", run: () => void saveDraft(tab, { force: true }) },
-    ];
-  }
-  if (tab.conflict === "deleted") {
-    const actions: StatusAction[] = [
-      { label: "Recreate file", run: () => void recreateTab(tab) },
-    ];
-    actions.push(
-      tab.dirty
-        ? { label: "Discard changes", run: () => discardChanges(tab) }
-        : { label: "Close tab", run: () => closeTab(tab) },
-    );
-    return actions;
-  }
-  if (tab.error) {
-    return [{ label: "Retry", run: () => void showTab(tab) }];
-  }
-  return [];
 }
 
 // `renderStatus` runs on every keystroke in the editor: buttons are only
@@ -144,7 +136,7 @@ export function updateStatusPosition() {
     text = `${line.number}:${head - line.from + 1}`;
   } else if (active && editable) {
     const total = totalLines(active.draft);
-    const line = currentSourceLine() ?? 1;
+    const line = sourceLine() ?? 1;
     text = `ln ${line}/${total}`;
   }
 

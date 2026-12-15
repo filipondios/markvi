@@ -17,6 +17,7 @@ import {
   setEditable,
   setEditor,
   setLoading,
+  viewNav,
 } from "./state.ts";
 import { trackDraft } from "./backup.ts";
 import {
@@ -26,20 +27,41 @@ import {
   repainted,
   scrollToSourceLine,
   updateReadingIndicator,
-  viewNav,
 } from "./reading.ts";
 import { clearSearch, closeHints } from "./findbar.ts";
 import { describeSaveError } from "./saveerror.ts";
 import { notify, paintVimStatus, setTheme } from "./status.ts";
-import { paintView } from "./taskview.ts";
-import { runFileCommand } from "./files.ts";
+import { paintView, setTaskSaver } from "./taskview.ts";
 import { persistTabs, renderTabs, syncTabState, updateChrome } from "./tabs.ts";
-import { loadFile, renderErrorState, showTab, switchTab } from "./navigation.ts";
+import type { FileCommand } from "./excommands.ts";
 
 type EditorModule = typeof import("./editor.ts");
 let editorModule: EditorModule | undefined;
 let editorLoading: Promise<EditorModule> | undefined;
 let vimStatusTimer: ReturnType<typeof setInterval> | undefined;
+
+// Navigation and file commands are owned by other modules; they register here so
+// this module does not have to import them (which would close an import cycle).
+interface NavigationActions {
+  loadFile: (path: string) => Promise<{ text: string; etag?: string }>;
+  renderErrorState: (
+    title: string,
+    message: string,
+    actionLabel: string,
+    action: () => void,
+  ) => HTMLElement;
+  showTab: (tab: Tab) => Promise<void>;
+  switchTab: (delta: number) => void;
+}
+let navigation: NavigationActions | undefined;
+export function setNavigationActions(actions: NavigationActions) {
+  navigation = actions;
+}
+
+let editorCommand: (command: FileCommand) => void = () => {};
+export function setEditorCommandHandler(handler: (command: FileCommand) => void) {
+  editorCommand = handler;
+}
 
 /** Loads CodeMirror + Vim only once and applies the user configuration. */
 export function loadEditorModule() {
@@ -122,9 +144,9 @@ export function enterEditor(tab: Tab, options: { cursor?: number; screenY?: numb
       onExit: (options) => exitEditor(tab, options),
       onMessage: (message) => notify(message, "warn", 0),
       hasChanges: () => tab.dirty,
-      onNextTab: () => queueMicrotask(() => switchTab(1)),
-      onPreviousTab: () => queueMicrotask(() => switchTab(-1)),
-      onCommand: runFileCommand,
+      onNextTab: () => queueMicrotask(() => navigation?.switchTab(1)),
+      onPreviousTab: () => queueMicrotask(() => navigation?.switchTab(-1)),
+      onCommand: (command) => editorCommand(command),
     }),
   );
 
@@ -263,7 +285,7 @@ export async function reloadTab(tab: Tab, options: { discard?: boolean } = {}) {
   const id = tab === active ? nextRequest() : undefined;
 
   try {
-    const file = await loadFile(tab.path);
+    const file = await navigation!.loadFile(tab.path);
     if (id !== undefined && id !== request) return false;
 
     // The user may have resumed editing while the request was in flight.
@@ -351,7 +373,7 @@ export async function reloadTab(tab: Tab, options: { discard?: boolean } = {}) {
         if (tab === active && !editor) {
           clearSearch();
           content.replaceChildren(
-            renderErrorState(
+            navigation!.renderErrorState(
               "Could not reload the file",
               tab.error,
               "Retry",
@@ -429,6 +451,8 @@ async function exitEditor(tab: Tab, options: EditorExitOptions = {}) {
 
   persistTabs();
   const line = lineAtOffset(lineStarts(tab.draft), Math.min(tab.cursor, tab.draft.length));
-  await showTab(tab);
+  await navigation!.showTab(tab);
   scrollToSourceLine(line);
 }
+
+setTaskSaver(saveDraft);

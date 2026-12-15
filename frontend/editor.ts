@@ -13,16 +13,13 @@ import { minimalTextChange } from "./textchange.ts";
 export interface EditorSession {
   view: EditorView;
   setDark(dark: boolean): void;
-  /** Replaces the document keeping (or moving) the cursor. */
   setDoc(doc: string, cursor?: number): void;
   vimStatus(): VimStatus;
   destroy(): void;
 }
 
 export interface EditorExitOptions {
-  /** Save before exiting. */
   save?: boolean;
-  /** Discard local changes. */
   discard?: boolean;
 }
 
@@ -84,7 +81,6 @@ function scrolloffOption(value?: number) {
   return defaultScrolloff;
 }
 
-/** Initial `:set` values from the configuration (before creating the editor). */
 export function setEditorDefaults(defaults: {
   number?: boolean;
   relativenumber?: boolean;
@@ -101,7 +97,6 @@ export interface VimMappingInput {
   rhs: string;
 }
 
-/** Applies the user mappings; returns a message for each one the library rejects. */
 export function applyVimMappings(mappings: readonly VimMappingInput[]) {
   const failures: string[] = [];
   for (const { context, lhs, rhs } of mappings) {
@@ -172,6 +167,11 @@ function defineFileCommand(name: FileCommandName, full: string, short?: string) 
 defineFileCommand("edit", "edit", "e");
 defineFileCommand("mv", "mv");
 defineFileCommand("rm", "rm");
+// Aliases that do not collide with the library's own ex commands. `:move` and
+// `:delete` are intentionally left to Vim here: they shadow `:N` goto-line and
+// the `:d` line delete. The view prompt accepts them (see excommands.ts).
+defineFileCommand("mv", "rename");
+defineFileCommand("rm", "remove");
 
 Vim.defineEx("tabnext", "tabn", () => active?.nextTab());
 Vim.defineEx("tabprevious", "tabp", () => active?.previousTab());

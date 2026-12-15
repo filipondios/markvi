@@ -12,7 +12,8 @@
       // Boot: requests the app needs right on load go out now, without
       // waiting to download and evaluate the bundle. The app collects them with
       // `takeEarly` (config.ts); if they do not match what it asks for, they are simply unused.
-      // These literals must match VIEW_PREFIX / FILES_URL / CONFIG_URL from shared/paths.ts.
+      // The percent tokens below are replaced by scripts/build-frontend.ts with the
+      // generated constants, whose single source is src/core/pure.rs.
       (function () {
         var boot = (window.__boot = { t: Date.now(), r: {} });
         function early(url, init) {
@@ -20,14 +21,15 @@
           request.catch(function () {});
           boot.r[url] = request;
         }
-        early("/api/config", { cache: "no-store" });
+        early("%CONFIG_URL%", { cache: "no-store" });
         var path = location.pathname;
-        if (path.indexOf("/view/") === 0 && path.length > 6) {
+        var prefix = "%VIEW_PREFIX%";
+        if (path.indexOf(prefix) === 0 && path.length > prefix.length) {
           try {
-            early("/api/file?path=" + encodeURIComponent(decodeURIComponent(path.slice(6))));
+            early("%FILES_URL%?path=" + encodeURIComponent(decodeURIComponent(path.slice(prefix.length))));
           } catch (error) {}
         }
-        if (path === "/" || path.indexOf("/view/") === 0) early("/api/tree");
+        if (path === "/" || path.indexOf(prefix) === 0) early("%TREE_URL%");
       })();
     </script>
   </head>

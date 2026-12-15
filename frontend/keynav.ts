@@ -21,16 +21,6 @@ export function isPlainControl(input: ViewKey): boolean {
   return !!input.ctrl && !input.altGraph;
 }
 
-export function hasPlainModifier(event: KeyboardEvent): boolean {
-  return !isPlainKey({
-    key: event.key,
-    ctrl: event.ctrlKey,
-    meta: event.metaKey,
-    alt: event.altKey,
-    altGraph: altGraph(event),
-  });
-}
-
 export function viewKeyOf(event: KeyboardEvent, key = event.key): ViewKey {
   return {
     key,

@@ -21,13 +21,14 @@ import {
   setEditable,
   setLoading,
   tabs,
+  viewNav,
 } from "./state.ts";
 import { announceRecovery, drafts, recoverDraft } from "./backup.ts";
-import { cursorForLine, repainted, scrollToSourceLine, viewNav } from "./reading.ts";
+import { cursorForLine, repainted, scrollToSourceLine } from "./reading.ts";
 import { clearSearch, closeHints, closePrompt } from "./findbar.ts";
 import { refreshWikiFiles, scheduleWikiRefresh, wikiFiles } from "./wikilinks.ts";
-import { notify } from "./status.ts";
-import { recent, takeJump, visit } from "./history.ts";
+import { notify, setStatusActions, type StatusAction } from "./status.ts";
+import { recent, setOpenInNewTab, takeJump, visit } from "./history.ts";
 import { paintView } from "./taskview.ts";
 import {
   currentPath,
@@ -36,10 +37,48 @@ import {
   persistTabs,
   renderTabs,
   resetTab,
+  setTabNavigation,
   syncTabState,
   updateChrome,
 } from "./tabs.ts";
-import { enterEditor, leaveEditor, reloadTab } from "./editing.ts";
+import {
+  discardChanges,
+  enterEditor,
+  leaveEditor,
+  recreateTab,
+  reloadTab,
+  saveDraft,
+  setNavigationActions,
+} from "./editing.ts";
+
+/** Conflict/error buttons shown in the status bar for a tab. */
+function statusActionsFor(tab: Tab): StatusAction[] {
+  if (tab.conflict === "changed") {
+    return [
+      { label: "Reload", run: () => void reloadTab(tab, { discard: true }) },
+      { label: "Overwrite", run: () => void saveDraft(tab, { force: true }) },
+    ];
+  }
+  if (tab.conflict === "deleted") {
+    const actions: StatusAction[] = [{ label: "Recreate file", run: () => void recreateTab(tab) }];
+    actions.push(
+      tab.dirty
+        ? { label: "Discard changes", run: () => discardChanges(tab) }
+        : { label: "Close tab", run: () => closeTab(tab) },
+    );
+    return actions;
+  }
+  if (tab.error) {
+    return [{ label: "Retry", run: () => void showTab(tab) }];
+  }
+  return [];
+}
+
+// Wire the modules that must not import this one (the chrome and the editor).
+setStatusActions(statusActionsFor);
+setTabNavigation({ switchTab, switchTo, closeTab });
+setNavigationActions({ loadFile, renderErrorState, showTab, switchTab });
+setOpenInNewTab(openInNewTab);
 
 export let indexList: IndexList | null = null;
 let indexPreview: IndexPreview | null = null;
