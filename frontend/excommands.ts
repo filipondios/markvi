@@ -1,5 +1,8 @@
-// Ex command vocabulary shared by the Vim editor and the view: the
-// aliases, the canonical name and the force `!` live here only once.
+// Ex command vocabulary for the view prompt and the editor. The alias table is
+// used by the view (`:move`, `:delete`, `:rename`, ... all work there). The
+// editor registers only `:e`/`:edit`, `:mv`, `:rm` plus the `:rename`/`:remove`
+// aliases: `:move` and `:delete` are left to Vim there because they shadow `:N`
+// goto-line and the `:d` line delete.
 
 export const FILE_COMMANDS = ["edit", "mv", "rm"] as const;
 export type FileCommandName = (typeof FILE_COMMANDS)[number];

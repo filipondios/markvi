@@ -4,7 +4,7 @@ import { VIEW_PREFIX } from "./shared/paths.ts";
 import { viewKeyOf } from "./keynav.ts";
 import { isModifierKey } from "./keys.ts";
 import { content, promptInput, statusVim } from "./dom.ts";
-import { active, config, editable, editor, isLeaderKey, listNav, tabs } from "./state.ts";
+import { active, config, editable, editor, isLeaderKey, listNav, tabs, viewNav } from "./state.ts";
 import { drafts } from "./backup.ts";
 import {
   cursorForLine,
@@ -13,7 +13,6 @@ import {
   readingCursorState,
   scheduleReadingIndicator,
   sourceBlockIndex,
-  viewNav,
 } from "./reading.ts";
 import { closePrompt, handleHintKey, hints, promptMode, submitPrompt } from "./findbar.ts";
 import { setText } from "./status.ts";

@@ -31,7 +31,6 @@ const NO_STORE: &str = "no-store";
 const MAX_QUERY: usize = 200;
 const MAX_BODY: usize = 16 * 1024 * 1024;
 
-/// Response of `GET /api/tree`.
 #[derive(Debug, Serialize)]
 #[cfg_attr(feature = "ts-export", derive(ts_rs::TS), ts(export))]
 pub struct TreeResponse {
@@ -92,8 +91,6 @@ pub enum ApiError {
     Http(u16, String),
     #[error("{0}")]
     Io(#[from] std::io::Error),
-    #[error("{0}")]
-    Body(#[from] axum::Error),
 }
 
 impl ApiError {
@@ -112,7 +109,6 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, message) = match self {
             Self::Http(status, message) => (status, message),
-            Self::Body(_) => (500, "Internal error.".to_string()),
             Self::Io(error) => match error.raw_os_error() {
                 Some(2) | Some(20) => (404, "File or folder not found.".to_string()),
                 Some(13) | Some(1) | Some(30) => {
@@ -316,7 +312,6 @@ pub use resolve::{ResolveLink, ResolveRequest, ResolveResponse};
 pub struct AppState {
     pub(crate) resolver: Arc<resolve::IndexCache>,
     pub root: Arc<PathBuf>,
-    pub port: u16,
     pub config_path: Arc<PathBuf>,
     pub locks: Arc<Locks>,
     pub sse: Arc<SseHub>,
@@ -351,7 +346,6 @@ impl AppState {
         Self {
             resolver,
             root: Arc::new(root),
-            port,
             config_path: Arc::new(config_path),
             locks: Arc::new(Locks::default()),
             sse,
@@ -418,7 +412,7 @@ async fn body_string(req: Request) -> Result<String, ApiError> {
 async fn markdown_file(state: &AppState, path: Option<String>) -> Result<PathBuf, ApiError> {
     let file = fs::resolve_file(&state.root, path.as_deref()).await?;
     if !pure::is_markdown_path(&file.to_string_lossy()) {
-        return Err(ApiError::new(400, "Only .md files are supported."));
+        return Err(markdown_only());
     }
     Ok(file)
 }
@@ -502,7 +496,7 @@ pub async fn file_put(State(state): State<AppState>, req: Request) -> Result<Res
     let file = if create {
         let file = fs::resolve_writable(&state.root, query_param(&req, "path").as_deref()).await?;
         if !pure::is_markdown_path(&file.to_string_lossy()) {
-            return Err(ApiError::new(400, "Only .md files are supported."));
+            return Err(markdown_only());
         }
         file
     } else {
@@ -576,7 +570,7 @@ pub async fn file_post(State(state): State<AppState>, req: Request) -> Result<Re
     let path = query_param(&req, "path");
     let path = path.as_deref().unwrap_or("");
     if path.is_empty() || !pure::is_markdown_path(path) {
-        return Err(ApiError::new(400, "Only .md files are supported."));
+        return Err(markdown_only());
     }
     let file = fs::resolve_new(&state.root, Some(path)).await?;
     let body = body_string(req).await?;
@@ -611,7 +605,7 @@ pub async fn file_delete(
     let (real, entry) =
         fs::resolve_entry(&state.root, query_param(&req, "path").as_deref()).await?;
     if !pure::is_markdown_path(&real.to_string_lossy()) {
-        return Err(ApiError::new(400, "Only .md files are supported."));
+        return Err(markdown_only());
     }
     let if_match = state.guard_header(&axum::http::header::IF_MATCH, &req);
     // In its own task: if the client disconnects, the deletion is not interrupted midway.
@@ -716,7 +710,6 @@ async fn move_into(real: &Path, entry: &Path, target: &Path) -> Result<(), ApiEr
     link_or_rename(entry, target, tokio::fs::hard_link(entry, target).await).await
 }
 
-/// Completes the move according to the result of `hard_link(entry, target)`.
 async fn link_or_rename(
     entry: &Path,
     target: &Path,
@@ -749,11 +742,6 @@ async fn link_or_rename(
     Ok(())
 }
 
-fn is_cross_device(error: &std::io::Error) -> bool {
-    // EXDEV is 18 on Linux and macOS (`ErrorKind::CrossesDevices` requires Rust 1.85).
-    cfg!(any(target_os = "linux", target_os = "macos")) && error.raw_os_error() == Some(18)
-}
-
 /// Result of `rename(entry, target)`. If it crosses devices (EXDEV), copies to a
 /// temporary file next to the target, publishes it without overwriting anything, and deletes the source.
 async fn rename_or_copy(
@@ -763,7 +751,9 @@ async fn rename_or_copy(
 ) -> Result<(), ApiError> {
     match renamed {
         Ok(()) => Ok(()),
-        Err(error) if is_cross_device(&error) => copy_move(entry, target).await,
+        Err(error) if error.kind() == std::io::ErrorKind::CrossesDevices => {
+            copy_move(entry, target).await
+        }
         Err(error) => Err(error.into()),
     }
 }
@@ -806,7 +796,7 @@ pub async fn move_post(State(state): State<AppState>, req: Request) -> Result<Re
         return Err(ApiError::new(400, "Missing or invalid path."));
     };
     if !pure::is_markdown_path(from) || !pure::is_markdown_path(to) {
-        return Err(ApiError::new(400, "Only .md files are supported."));
+        return Err(markdown_only());
     }
     let (real, entry) = fs::resolve_entry(&state.root, Some(from)).await?;
     let target = fs::resolve_new(&state.root, Some(to)).await?;
@@ -869,7 +859,7 @@ pub async fn raw_get(State(state): State<AppState>, req: Request) -> Result<Resp
     let encoded = req
         .uri()
         .path()
-        .strip_prefix("/files/")
+        .strip_prefix(pure::FILES_PREFIX)
         .unwrap_or(req.uri().path());
     let decoded = percent_decode(encoded)?;
     let file = fs::resolve_file(&state.root, Some(&decoded)).await?;
@@ -932,6 +922,10 @@ fn percent_decode(value: &str) -> Result<String, ApiError> {
     pure::percent_decode(value).ok_or_else(|| ApiError::new(400, "Missing or invalid path."))
 }
 
+fn markdown_only() -> ApiError {
+    ApiError::new(400, "Only .md files are supported.")
+}
+
 impl AppState {
     fn guard_header(&self, name: &header::HeaderName, req: &Request) -> Option<String> {
         req.headers()
@@ -988,8 +982,10 @@ async fn guard_middleware(
 pub fn router(state: AppState) -> axum::Router {
     use axum::routing::{any, get};
 
+    let files_route = format!("{}{{*path}}", pure::FILES_PREFIX);
+    let view_route = format!("{}{{*path}}", pure::VIEW_PREFIX);
     let guarded = axum::Router::new()
-        .route("/files/{*path}", any(files_dispatch))
+        .route(&files_route, any(files_dispatch))
         .route("/api/{*path}", any(api_dispatch))
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -998,7 +994,7 @@ pub fn router(state: AppState) -> axum::Router {
 
     axum::Router::new()
         .route("/", get(index_get))
-        .route("/view/{*path}", get(index_get))
+        .route(&view_route, get(index_get))
         .merge(guarded)
         .fallback(asset_get)
         .with_state(state)
@@ -1178,7 +1174,6 @@ mod tests {
         assert!(matches!(error, ApiError::Io(_)), "{error:?}");
         assert!(!dir.path().join("new").exists(), "new/ remains");
 
-        // On success, the parents are preserved.
         let source = dir.path().join("a.md");
         std::fs::write(&source, "a").unwrap();
         move_with_parents(&source, &source, &target).await.unwrap();

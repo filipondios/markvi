@@ -7,7 +7,7 @@ import { ApiError, api } from "./api.ts";
 import { removeRecent, renameRecent } from "./recent.ts";
 import type { ViewCommand } from "./viewnav.ts";
 import { statusVim } from "./dom.ts";
-import { active, configWarnings, editor, loadedConfig } from "./state.ts";
+import { active, configWarnings, editor, loadedConfig, viewNav } from "./state.ts";
 import {
   goBottom,
   goTop,
@@ -15,9 +15,8 @@ import {
   invalidateBlocks,
   moveBlock,
   moveHeading,
-  viewNav,
 } from "./reading.ts";
-import { clearSearch, nextMatch, openHints, openPrompt } from "./findbar.ts";
+import { clearSearch, nextMatch, openHints, openPrompt, setExRunner } from "./findbar.ts";
 import { listFiles } from "./wikilinks.ts";
 import { errorText, notify } from "./status.ts";
 import { alternateFile, recent, saveRecent, setRecent } from "./history.ts";
@@ -31,7 +30,7 @@ import {
   syncTabState,
   updateChrome,
 } from "./tabs.ts";
-import { saveDraft } from "./editing.ts";
+import { saveDraft, setEditorCommandHandler } from "./editing.ts";
 import { closeTab, openInCurrentTab, openInNewTab, replaceUrl, switchTo } from "./navigation.ts";
 
 export async function createFile(path: string, target: "new" | "current") {
@@ -324,3 +323,7 @@ export function paintViewPending() {
   if (editor) return;
   statusVim.textContent = viewNav.pending;
 }
+
+// The editor and the view prompt must not import this module; register here.
+setEditorCommandHandler(runFileCommand);
+setExRunner((input) => void runEx(input));

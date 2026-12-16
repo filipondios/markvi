@@ -23,7 +23,6 @@ export function createIndexState(): IndexState {
   };
 }
 
-/** First document of `docs` whose folder is `dir`, or `null`. */
 function firstInDir(docs: readonly IndexDoc[], dir: string): string | null {
   return docs.find((doc) => doc.dir === dir)?.path ?? null;
 }
@@ -41,7 +40,6 @@ function nearestDoc(docs: readonly IndexDoc[], fromDir: string): string | null {
   }
 }
 
-/** Containing folder of a path (`""` at the root). */
 function dirOf(path: string): string {
   const slash = path.lastIndexOf("/");
   return slash < 0 ? "" : path.slice(0, slash);

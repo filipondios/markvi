@@ -1,4 +1,4 @@
-<p align="center"><img src="./frontend/img/logo-full.png" alt="opios" width="150"></p>
+<p align="center"><img src="./frontend/img/logo-full.png" alt="markvi" width="150"></p>
 <p align="center"><em>A local Markdown viewer and editor for your browser with Vim-style keybindings.</em></p>
 <p align="center">
   <a href="https://github.com/filipondios/markvi/actions/workflows/ci.yml"><img src="https://github.com/filipondios/markvi/actions/workflows/ci.yml/badge.svg" alt="CI"></a>

@@ -271,7 +271,6 @@ impl FileWatcher {
         let _ = self.input.send(Input::Notify(Ok(event)));
     }
 
-    /// Full reconciliations performed (tree walk + file diff).
     pub fn reconcile_count(&self) -> usize {
         self.reconciles.load(Ordering::Relaxed)
     }
@@ -345,7 +344,6 @@ fn schedule(
     timers.insert(key, handle);
 }
 
-/// Requests a full reconciliation; requests within the window are grouped.
 fn request_reconcile(
     slot: &mut Option<tokio::task::JoinHandle<()>>,
     tx: &mpsc::UnboundedSender<Input>,
@@ -580,13 +578,6 @@ impl SseHub {
                 let _ = cancel.send(());
             }
         }
-    }
-
-    pub fn pending_cancels(&self) -> usize {
-        self.cancels
-            .lock()
-            .map(|cancels| cancels.len())
-            .unwrap_or(0)
     }
 
     pub fn stream(

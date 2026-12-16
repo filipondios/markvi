@@ -9,10 +9,10 @@ import {
   readingReferenceY,
 } from "./lines.ts";
 import { createReadingCursor } from "./readingcursor.ts";
-import { createViewNav } from "./viewnav.ts";
+
 import { bar, content, element, readingMarker, statusBar } from "./dom.ts";
-import { type Tab, active, editable, editor } from "./state.ts";
-import { notify, updateStatusPosition } from "./status.ts";
+import { type Tab, active, editable, editor, viewNav } from "./state.ts";
+import { notify, setSourceLine, updateStatusPosition } from "./status.ts";
 
 interface BlockEntry extends BlockBox {
   element: HTMLElement;
@@ -28,7 +28,6 @@ export const readingCursorState = createReadingCursor();
 export let programmaticScrollTarget: number | undefined;
 let readingFrame = 0;
 
-export const viewNav = createViewNav();
 /** Reference vertical position: 30% of the content's visible area. */
 export function referenceY() {
   const top = bar.getBoundingClientRect().bottom;
@@ -114,7 +113,6 @@ export function currentBlock() {
   return index < 0 ? undefined : blocks[index];
 }
 
-/** Source line of the block that the reading cursor keeps selected. */
 export function currentSourceLine() {
   const block = currentBlock();
   if (!block) return undefined;
@@ -124,6 +122,8 @@ export function currentSourceLine() {
   return y >= block.top && y <= block.bottom ? interpolateLine(block, y) : block.line;
 }
 
+setSourceLine(currentSourceLine);
+
 /** Block under a point on the page; if the point falls in a gap, the previous one. */
 function blockAtPoint(clientY: number) {
   const map = blockMap();
@@ -131,7 +131,6 @@ function blockAtPoint(clientY: number) {
   return index < 0 ? undefined : map[index];
 }
 
-/** File line under a point on the page, interpolated within the block. */
 export function lineAtPoint(target: Element | null, clientY: number) {
   const y = clientY + scrollY;
   const element = target?.closest<HTMLElement>("[data-line]");
@@ -212,7 +211,6 @@ export function sourceBlockIndex(line: number, blocks = navigationBlocks()) {
   return index;
 }
 
-/** Scrolls the view so that `line` sits on the reference line. */
 export function scrollToSourceLine(line: number) {
   const blocks = navigationBlocks();
   const index = sourceBlockIndex(line, blocks);

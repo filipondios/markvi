@@ -9,6 +9,7 @@ import { createIndexState } from "./index/state.ts";
 import { createListNav } from "./index/navigation.ts";
 import { setRenderOptions } from "./render.ts";
 import type { TabMode } from "./tabstore.ts";
+import { createViewNav } from "./viewnav.ts";
 
 // User configuration (~/.config/markvi/config.toml). Applied before
 // creating anything: theme, font, options and editor mappings.
@@ -24,19 +25,15 @@ export function isLeaderKey(event: KeyboardEvent) {
   return !event.ctrlKey || event.altKey;
 }
 
-export type Mode = TabMode;
-
 export interface Tab {
   path: string;
-  mode: Mode;
+  mode: TabMode;
   /** Last content saved to disk. */
   raw: string;
   /** Current content; can differ from `raw` if there are unsaved changes. */
   draft: string;
   dirty: boolean;
-  /** Scroll of the rendered view. */
   scroll: number;
-  /** Editor cursor. */
   cursor: number;
   loaded: boolean;
   error?: string;
@@ -52,6 +49,7 @@ export interface Tab {
 // and its pieces: keyboard machine and list view.
 export let indexState = createIndexState();
 export const listNav = createListNav();
+export const viewNav = createViewNav();
 
 export const tabs: Tab[] = [];
 export let active: Tab | null = null;

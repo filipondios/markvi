@@ -75,7 +75,7 @@ const REMOTE_DELAY = 140;
 // Each selector needs its own ids: there are several on the page at once.
 let selectorCount = 0;
 
-function element<K extends keyof HTMLElementTagNameMap>(
+function make<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className?: string,
   text?: string,
@@ -86,7 +86,6 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/** Highlights in `text` the indices in `positions` with `<mark>`. */
 export function highlight(text: string, positions: readonly number[]): DocumentFragment {
   const fragment = document.createDocumentFragment();
   const matched = new Set(positions);
@@ -96,7 +95,7 @@ export function highlight(text: string, positions: readonly number[]): DocumentF
   const flush = () => {
     if (!buffer) return;
     if (inMatch) {
-      fragment.append(element("mark", "finder-match", buffer));
+      fragment.append(make("mark", "finder-match", buffer));
     } else {
       fragment.append(buffer);
     }
@@ -117,10 +116,10 @@ export function highlight(text: string, positions: readonly number[]): DocumentF
 
 export function createSelector<T>(options: SelectorOptions<T>): Selector {
   const uid = `selector-${++selectorCount}`;
-  const backdrop = element("div", "finder-backdrop");
+  const backdrop = make("div", "finder-backdrop");
   backdrop.hidden = true;
 
-  const dialog = element("div", "finder");
+  const dialog = make("div", "finder");
   dialog.setAttribute("role", "dialog");
   dialog.setAttribute("aria-modal", "true");
   dialog.setAttribute("aria-label", options.title);
@@ -135,25 +134,25 @@ export function createSelector<T>(options: SelectorOptions<T>): Selector {
   input.setAttribute("aria-controls", `${uid}-results`);
   input.setAttribute("aria-expanded", "true");
 
-  const count = element("span", "finder-count");
+  const count = make("span", "finder-count");
 
-  const search = element("div", "finder-search");
+  const search = make("div", "finder-search");
   search.append(input, count);
 
-  const list = element("ul", "finder-results");
+  const list = make("ul", "finder-results");
   list.id = `${uid}-results`;
   list.setAttribute("role", "listbox");
   list.setAttribute("aria-label", options.listLabel);
 
-  const previewTitle = element("div", "finder-preview-title");
-  const previewBody = element("div", "finder-preview-body");
-  const preview = element("div", "finder-preview");
+  const previewTitle = make("div", "finder-preview-title");
+  const previewBody = make("div", "finder-preview-body");
+  const preview = make("div", "finder-preview");
   preview.append(previewTitle, previewBody);
 
-  const body = element("div", "finder-body");
+  const body = make("div", "finder-body");
   body.append(list, preview);
 
-  const hint = element("div", "finder-hint", options.hint);
+  const hint = make("div", "finder-hint", options.hint);
 
   dialog.append(search, body, hint);
   backdrop.append(dialog);
@@ -186,7 +185,7 @@ export function createSelector<T>(options: SelectorOptions<T>): Selector {
 
   function createRow(index: number) {
     const result = results[index]!;
-    const item = element("li", "finder-result");
+    const item = make("li", "finder-result");
     item.id = `${uid}-option-${index}`;
     item.dataset.index = String(index);
     item.setAttribute("role", "option");
@@ -196,7 +195,6 @@ export function createSelector<T>(options: SelectorOptions<T>): Selector {
     return item;
   }
 
-  /** Creates the pending rows up to `upTo` (exclusive). */
   function appendRows(upTo: number) {
     const end = Math.min(upTo, results.length);
     if (end <= rendered) return;
@@ -320,7 +318,7 @@ export function createSelector<T>(options: SelectorOptions<T>): Selector {
     if (!result) {
       previewTitle.textContent = "";
       previewBody.replaceChildren(
-        failure ? element("p", "error", failure) : element("p", "muted", emptyMessage()),
+        failure ? make("p", "error", failure) : make("p", "muted", emptyMessage()),
       );
       return;
     }
@@ -336,14 +334,14 @@ export function createSelector<T>(options: SelectorOptions<T>): Selector {
     const cacheKey = options.previewKey?.(item) ?? item.key;
     let cached = previewCache.get(cacheKey);
     if (cached === undefined) {
-      previewBody.replaceChildren(element("p", "muted", "Loading…"));
+      previewBody.replaceChildren(make("p", "muted", "Loading…"));
       try {
         cached = await options.preview(item);
         previewCache.set(cacheKey, cached);
       } catch (error) {
         if (token !== previewToken) return;
         previewBody.replaceChildren(
-          element("p", "error", error instanceof Error ? error.message : String(error)),
+          make("p", "error", error instanceof Error ? error.message : String(error)),
         );
         return;
       }
@@ -351,7 +349,7 @@ export function createSelector<T>(options: SelectorOptions<T>): Selector {
 
     if (token !== previewToken) return;
     previewBody.replaceChildren(
-      typeof cached === "string" ? element("p", "muted", cached) : cached.cloneNode(true),
+      typeof cached === "string" ? make("p", "muted", cached) : cached.cloneNode(true),
     );
     previewBody.scrollTop = 0;
     options.afterPreview?.(item, previewBody);
@@ -377,7 +375,7 @@ export function createSelector<T>(options: SelectorOptions<T>): Selector {
     input.value = "";
     count.textContent = "";
     previewTitle.textContent = "";
-    previewBody.replaceChildren(element("p", "muted", "Loading…"));
+    previewBody.replaceChildren(make("p", "muted", "Loading…"));
     list.replaceChildren();
     input.removeAttribute("aria-activedescendant");
     backdrop.hidden = false;
@@ -397,7 +395,7 @@ export function createSelector<T>(options: SelectorOptions<T>): Selector {
         (error) => {
           if (token !== loadToken || !opened) return;
           previewBody.replaceChildren(
-            element("p", "error", error instanceof Error ? error.message : String(error)),
+            make("p", "error", error instanceof Error ? error.message : String(error)),
           );
         },
       );

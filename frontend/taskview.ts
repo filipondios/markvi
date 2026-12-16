@@ -6,9 +6,14 @@ import { content, element } from "./dom.ts";
 import { type Tab, active, editable, editor } from "./state.ts";
 import { trackDraft } from "./backup.ts";
 import { currentBlock, invalidateBlocks } from "./reading.ts";
-import { notify, updateStatusPosition } from "./status.ts";
+import { notify, setTaskCounts, updateStatusPosition } from "./status.ts";
 import { syncTabState, updateChrome } from "./tabs.ts";
-import { saveDraft } from "./editing.ts";
+
+let save: (tab: Tab) => Promise<boolean> = async () => false;
+/** Saving is owned by `editing.ts`, which registers it (this module must not import it). */
+export function setTaskSaver(saver: (tab: Tab) => Promise<boolean>) {
+  save = saver;
+}
 
 // Checkboxes of the rendered view: checked / total.
 export let taskCounts = { done: 0, total: 0 };
@@ -25,6 +30,7 @@ function refreshTaskCounts() {
     if (box.checked) done++;
   });
   taskCounts = { done, total: boxes.length };
+  setTaskCounts(done, boxes.length);
 }
 
 /** Paints the rendered view with active checkboxes. */
@@ -64,7 +70,7 @@ export async function commitTask(item: HTMLElement) {
     notify("Task updated. You have unsaved changes: :w to save", "warn", 3000);
     return;
   }
-  await saveDraft(tab);
+  await save(tab);
 }
 
 /** `x`: toggles the task under the reading cursor. */
@@ -79,5 +85,3 @@ export function toggleSelectedTask() {
   }
   void commitTask(item);
 }
-
-// --- Create, rename and delete files ------------------------------------

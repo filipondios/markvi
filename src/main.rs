@@ -42,12 +42,14 @@ async fn main() {
             args.directory.display()
         )),
     };
+
     if !metadata.is_dir() {
         fail(&format!(
             "path is not a directory: {}",
             args.directory.display()
         ));
     }
+
     let root = match tokio::fs::canonicalize(&args.directory).await {
         Ok(root) => root,
         Err(error) => fail(&error.to_string()),
@@ -62,8 +64,8 @@ async fn main() {
             )
         })
         .collect();
-    let config_path = config::resolve_config_path(args.config.as_deref(), &env);
 
+    let config_path = config::resolve_config_path(args.config.as_deref(), &env);
     let watcher = FileWatcher::new(&root);
     let sse = watcher.hub();
     let state = api::AppState::new(
@@ -87,7 +89,7 @@ async fn main() {
     };
 
     println!("markvi serving {}", root.display());
-    println!("http://127.0.0.1:{}/", args.port);
+    println!("http://{}:{}/", markvi_server::core::pure::HOSTNAME, args.port);
     let loaded = config::load_config(&config_path).await;
     println!(
         "config: {}{}",
