@@ -1,0 +1,49 @@
+cabal-version: 3.0
+name: markvi
+version: 0.1.0.0
+license: MIT
+license-file: LICENSE
+author: filipondios
+maintainer: danialhamilla262@gmail.com
+category: Web
+build-type: Simple
+common warnings
+    ghc-options: -Wall
+library
+    import: warnings
+    exposed-modules:
+        Markvi.Domain.Config.Theme
+        Markvi.Domain.Config.LeaderBinding
+        Markvi.Domain.Config.VimContext
+        Markvi.Domain.Config.VimMapping
+        Markvi.Domain.Config.EditorOptions
+        Markvi.Domain.Config.RenderExtras
+        Markvi.Domain.Config.Config
+        Markvi.Domain.Search.SearchHit
+        Markvi.Domain.Search.SearchResults
+        Markvi.Domain.Wiki.WikiRef
+
+        Markvi.Core.Constants
+    build-depends:
+        base ^>=4.20.2.0,
+        containers,
+        text
+    hs-source-dirs: lib
+    default-language: Haskell2010
+executable markvi
+    import: warnings
+    main-is: Main.hs
+    build-depends:
+        base ^>=4.20.2.0,
+        markvi
+    hs-source-dirs:   app
+    default-language: Haskell2010
+test-suite markvi-test
+    import: warnings
+    default-language: Haskell2010
+    type: exitcode-stdio-1.0
+    hs-source-dirs: test
+    main-is: Main.hs
+    build-depends:
+        base ^>=4.20.2.0,
+        markvi
