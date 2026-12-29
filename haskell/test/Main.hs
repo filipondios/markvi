@@ -1,4 +1,12 @@
 module Main (main) where
 
+import System.Exit (exitFailure)
+import Test.HUnit (Counts(..), Test(..), runTestTT)
+import qualified Markvi.Core.PathsTest as PathsTest
+
 main :: IO ()
-main = putStrLn "Test suite not yet implemented."
+main = do
+    counts <- runTestTT (TestList [PathsTest.tests])
+    if errors counts + failures counts == 0
+        then pure ()
+        else exitFailure
