@@ -14,7 +14,7 @@ import Data.Char (toLower)
 
 
 -- | Normalise a wiki path: convert backslashes to slashes, drop a leading
--- @"./"@, then strip any remaining leading slashes.
+-- "./", then strip any remaining leading slashes.
 --
 -- For example, normalizePath "./a\\b.md" would produce "a/b.md" and the call
 -- normalizePath "//a.md" will produce "a.md".
