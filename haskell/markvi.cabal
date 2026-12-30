@@ -25,10 +25,12 @@ library
 
         Markvi.Core.Constants
         Markvi.Core.Paths
+        Markvi.Core.Encoding
     build-depends:
         base ^>=4.20.2.0,
         containers,
         filepath,
+        bytestring,
         text
     hs-source-dirs: lib
     default-language: Haskell2010
@@ -46,7 +48,9 @@ test-suite markvi-test
     type: exitcode-stdio-1.0
     hs-source-dirs: test
     main-is: Main.hs
-    other-modules: Markvi.Core.PathsTest
+    other-modules:
+        Markvi.Core.EncodingTest
+        Markvi.Core.PathsTest
     build-depends:
         base ^>=4.20.2.0,
         HUnit,
