@@ -19,3 +19,4 @@ data WikiRef = WikiRef
     { target :: Text
     , heading :: Text
     , alias :: Text }
+    deriving (Eq, Show)
