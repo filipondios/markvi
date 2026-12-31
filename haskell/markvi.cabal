@@ -26,6 +26,8 @@ library
         Markvi.Core.Constants
         Markvi.Core.Paths
         Markvi.Core.Encoding
+        Markvi.Core.CaseSensivity
+        Markvi.Core.WikiSyntax
     build-depends:
         base ^>=4.20.2.0,
         containers,
@@ -51,6 +53,7 @@ test-suite markvi-test
     other-modules:
         Markvi.Core.EncodingTest
         Markvi.Core.PathsTest
+        Markvi.Core.WikiSyntaxTest
     build-depends:
         base ^>=4.20.2.0,
         HUnit,
